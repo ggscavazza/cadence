@@ -22,5 +22,8 @@ tasks.test {
     systemProperty("cadence.repoRoot", rootProject.projectDir.absolutePath)
     testLogging {
         events("passed", "failed", "skipped")
+        // The start-path budget and the grid coverage lines are evidence only if they
+        // reach the CI log, not just a developer's terminal.
+        showStandardStreams = true
     }
 }

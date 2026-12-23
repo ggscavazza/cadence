@@ -405,6 +405,16 @@ class DayTest {
                 }
             }
         }
+        assertEquals(
+            setOf("05:00", "06:00", "07:00", "08:30", "09:00", "10:00", "14:00", "18:00", "20:00"),
+            wakes.map { "%02d:%02d".format(it.first, it.second) }.toSet(),
+            "the wake axis lost a case"
+        )
+        assertEquals(
+            setOf("21:00", "22:00", "22:30", "23:00", "23:30", "00:00", "00:30"),
+            beds.map { "%02d:%02d".format(it.first, it.second) }.toSet(),
+            "the bed axis lost a case"
+        )
         println("anchor pairs: ${wakes.size} wakes x ${beds.size} beds = $pairs pairs")
         assertEquals(wakes.size * beds.size, pairs, "the anchor grid did not cover every pair")
     }
@@ -533,9 +543,29 @@ class DayTest {
                 }
             }
         }
-        // The exact product of the axes, computed from the lists: adding or removing a
-        // wake changes the number and the assertion follows it. A floor would pass if
-        // someone deleted most of the grid.
+        // The axes themselves, written out, so deleting a wake fails here rather than
+        // shrinking both sides of a self-referential count. Then the product, which is
+        // only as good as these lists.
+        assertEquals(
+            setOf("05:00", "06:00", "07:00", "08:30", "09:00", "10:00", "14:00", "18:00", "20:00"),
+            wakes.map { "%02d:%02d".format(it.first, it.second) }.toSet(),
+            "the wake axis lost a case"
+        )
+        assertEquals(
+            setOf("21:00", "22:00", "22:30", "23:00", "23:30", "00:00", "00:30", "01:00", "01:30", "02:00"),
+            beds.map { "%02d:%02d".format(it.first, it.second) }.toSet(),
+            "the bed axis lost a case"
+        )
+        assertEquals(
+            setOf("17:45", "null"),
+            sunsets.map { it?.toString() ?: "null" }.toSet(),
+            "the sunset axis lost a case"
+        )
+        assertEquals(
+            setOf("null", "20:00-21:00", "20:00-00:00"),
+            sessions.map { it?.let { w -> "${w.start}-${w.end}" } ?: "null" }.toSet(),
+            "the session axis lost a case"
+        )
         val expected = wakes.size * beds.size * sunsets.size * sessions.size
         println("grid: ${wakes.size} wakes x ${beds.size} beds x ${sunsets.size} sunsets x " +
             "${sessions.size} sessions = $combinations combinations")
