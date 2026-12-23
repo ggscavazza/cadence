@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -47,9 +48,9 @@ fun SetupScreen(
     onBed: (java.time.LocalTime) -> Unit,
     /** Today's sunset from the fix he allowed, or null when the app has none. */
     sunset: java.time.LocalTime?,
-    hasPlace: Boolean,
+    hasSunset: Boolean,
     onUseLocation: () -> Unit,
-    onForgetPlace: () -> Unit,
+    onForgetSunset: () -> Unit,
     onBack: () -> Unit
 ) {
     var weight by remember { mutableStateOf(profile.weightKg) }
@@ -117,9 +118,9 @@ fun SetupScreen(
         Spacer(Modifier.height(8.dp))
         Text(
             text = when {
-                sunset != null -> "Today it sets at ${sunset.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))}, from this phone's last known location."
-                hasPlace -> "The phone has no fix today, so the afternoon light follows your wake time instead."
-                else -> "The afternoon light follows your wake time. Let the app read this phone's location and it will use the real sunset instead. Nothing leaves the phone."
+                sunset != null -> "Today it sets at ${sunset.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))}, worked out on this phone from its last known location."
+                hasSunset -> "No sunset for today yet, so the afternoon light follows your wake time instead."
+                else -> "The afternoon light follows your wake time. Let the app read this phone's location and it will use the real sunset instead. Only the sunset time is kept, and nothing leaves the phone."
             },
             color = Ink.muted,
             fontSize = 13.sp,
@@ -127,14 +128,19 @@ fun SetupScreen(
         )
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (hasPlace) Choice("Forget location", true) { onForgetPlace() }
+            if (hasSunset) Choice("Forget the sunset time", true) { onForgetSunset() }
             else Choice("Use this phone's location", false) { onUseLocation() }
         }
 
         Spacer(Modifier.height(20.dp))
         SectionLabel("When you train")
         Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Eight chips do not fit across a phone: scroll them rather than squeeze one
+        // into two lines, which is what a plain Row did to "17:00".
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.horizontalScroll(rememberScrollState())
+        ) {
             listOf(6, 7, 8, 12, 17, 18, 19, 20).forEach { hour ->
                 Choice("$hour:00", hour == trainingHour) { onTrainingHour(hour) }
             }

@@ -53,23 +53,20 @@ class Store(context: Context) {
         get() = Profile(weightKg = weightKg, minutes = minutes, maxDifficulty = difficulty, equipment = kit)
 
     /**
-     * Where the phone was when he let the app look, used for one thing: today's sunset.
-     * Nothing is stored until he taps the button in Setup, and it never leaves the phone.
+     * Today's sunset, in minutes after midnight, worked out once from the phone's last
+     * known location and then kept on its own. The latitude and longitude are never
+     * written anywhere: the day only ever needs the minute, so nothing about where he is
+     * exists on the device to be backed up or read. Nothing leaves the phone.
      */
-    val place: Pair<Double, Double>?
-        get() = if (prefs.contains("lat") && prefs.contains("lon")) {
-            prefs.getFloat("lat", 0f).toDouble() to prefs.getFloat("lon", 0f).toDouble()
-        } else null
+    fun sunsetOn(date: String): Int? =
+        if (prefs.contains("sunset:$date")) prefs.getInt("sunset:$date", 0) else null
 
-    fun setPlace(latitude: Double, longitude: Double) {
-        prefs.edit()
-            .putFloat("lat", latitude.toFloat())
-            .putFloat("lon", longitude.toFloat())
-            .apply()
+    fun setSunset(date: String, minuteOfDay: Int) {
+        prefs.edit().putInt("sunset:$date", minuteOfDay).apply()
     }
 
-    fun forgetPlace() {
-        prefs.edit().remove("lat").remove("lon").apply()
+    fun forgetSunset(date: String) {
+        prefs.edit().remove("sunset:$date").apply()
     }
 
     /**

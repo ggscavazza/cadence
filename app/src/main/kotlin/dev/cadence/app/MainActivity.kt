@@ -129,14 +129,24 @@ private fun CadenceApp() {
     }
     val loggedToday: LoggedSession? = sessions.firstOrNull { it.day == today }
 
-    val fix = remember(version) { store.place }
+    val sunset = remember(version, today) {
+        store.sunsetOn(today.toString())?.let { java.time.LocalTime.of(it / 60, it % 60) }
+    }
     val locationPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) {
+            // The fix is used here and thrown away: only the minute it implies is kept.
             lastFix(context)?.let { (latitude, longitude) ->
-                store.setPlace(latitude, longitude)
-                version += 1
+                dev.cadence.core.Sun.sunset(
+                    today,
+                    latitude,
+                    longitude,
+                    java.time.ZoneId.systemDefault()
+                )?.let { at ->
+                    store.setSunset(today.toString(), at.hour * 60 + at.minute)
+                    version += 1
+                }
             }
         }
     }
@@ -154,7 +164,7 @@ private fun CadenceApp() {
     val trainingStart = java.time.LocalTime.of(store.trainingHour, store.trainingMinute)
     val minute = nowTime.withSecond(0).withNano(0)
     val shown = remember(today, version) { store.shownOn(today.toString()) }
-    val day = remember(protocols, training, profile, version, today, minute, shortNight, hotDay, yesterdayHard, sessions, fix, shown) {
+    val day = remember(protocols, training, profile, version, today, minute, shortNight, hotDay, yesterdayHard, sessions, sunset, shown) {
         val library = protocols ?: return@remember null
         if (!library.valid) return@remember null
         val trainingWindow = session?.takeIf { !it.isEmpty }?.let {
@@ -169,7 +179,7 @@ private fun CadenceApp() {
             dev.cadence.core.DayInputs(
                 wake = java.time.LocalTime.of(store.wakeHour, store.wakeMinute),
                 bed = java.time.LocalTime.of(store.bedHour, store.bedMinute),
-                sunset = sunsetFor(today, fix),
+                sunset = sunset,
                 heat = hotDay,
                 shortNight = shortNight,
                 lateTraining = store.lateTraining,
@@ -395,11 +405,11 @@ private fun CadenceApp() {
                     lateTraining = store.lateTraining,
                     wake = java.time.LocalTime.of(store.wakeHour, store.wakeMinute),
                     bed = java.time.LocalTime.of(store.bedHour, store.bedMinute),
-                    sunset = sunsetFor(today, fix),
-                    hasPlace = fix != null,
+                    sunset = sunset,
+                    hasSunset = sunset != null,
                     onUseLocation = { locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION) },
-                    onForgetPlace = {
-                        store.forgetPlace()
+                    onForgetSunset = {
+                        store.forgetSunset(today.toString())
                         version += 1
                     },
                     onTrainingHour = { hour ->
@@ -488,15 +498,6 @@ private fun BottomBar(current: Tab, onSelect: (Tab) -> Unit) {
         }
     }
 }
-
-/**
- * Today's sunset from the fix he allowed, or null when the app has never been given one.
- * The day then anchors its afternoon light to the wake time instead of a guess.
- */
-private fun sunsetFor(day: java.time.LocalDate, fix: Pair<Double, Double>?): java.time.LocalTime? =
-    fix?.let { (latitude, longitude) ->
-        dev.cadence.core.Sun.sunset(day, latitude, longitude, java.time.ZoneId.systemDefault())
-    }
 
 /** The last fix the phone already has, if he has granted coarse location. */
 private fun lastFix(context: Context): Pair<Double, Double>? {

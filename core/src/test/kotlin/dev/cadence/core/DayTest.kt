@@ -371,10 +371,12 @@ class DayTest {
     fun `every anchor pair produces a coherent day, with nothing dropped silently`() {
         val wakes = listOf(5 to 0, 6 to 0, 7 to 0, 8 to 30, 9 to 0, 10 to 0, 14 to 0, 18 to 0, 20 to 0)
         val beds = listOf(21 to 0, 22 to 0, 22 to 30, 23 to 0, 23 to 30, 0 to 0, 0 to 30)
+        var pairs = 0
         for ((wakeHour, wakeMinute) in wakes) {
             for ((bedHour, bedMinute) in beds) {
                 val wake = LocalTime.of(wakeHour, wakeMinute)
                 val bed = LocalTime.of(bedHour, bedMinute)
+                pairs++
                 val day = DayPlanner.assemble(
                     library,
                     officeDay.copy(wake = wake, bed = bed, now = wake.plusHours(3))
@@ -403,6 +405,8 @@ class DayTest {
                 }
             }
         }
+        println("anchor pairs: ${wakes.size} wakes x ${beds.size} beds = $pairs pairs")
+        assertEquals(wakes.size * beds.size, pairs, "the anchor grid did not cover every pair")
     }
 
     @Test
@@ -452,7 +456,9 @@ class DayTest {
 
     @Test
     fun `every combination of anchors, sunset and session stays coherent`() {
-        val wakes = listOf(5 to 0, 6 to 0, 7 to 0, 8 to 30, 9 to 0, 10 to 0)
+        // Wakes on both sides of midday: a night-shift wake is where the wall-clock
+        // assumptions hid, and a grid that stops at 10:00 stops where the bugs start.
+        val wakes = listOf(5 to 0, 6 to 0, 7 to 0, 8 to 30, 9 to 0, 10 to 0, 14 to 0, 18 to 0, 20 to 0)
         val beds = listOf(21 to 0, 22 to 0, 22 to 30, 23 to 0, 23 to 30, 0 to 0, 0 to 30, 1 to 0, 1 to 30, 2 to 0)
         val sunsets = listOf(LocalTime.of(17, 45), null)
         val sessions = listOf<dev.cadence.core.TrainingWindow?>(
@@ -527,7 +533,13 @@ class DayTest {
                 }
             }
         }
-        assertTrue(combinations >= 200, "the grid only covered $combinations combinations")
+        // The exact product of the axes, computed from the lists: adding or removing a
+        // wake changes the number and the assertion follows it. A floor would pass if
+        // someone deleted most of the grid.
+        val expected = wakes.size * beds.size * sunsets.size * sessions.size
+        println("grid: ${wakes.size} wakes x ${beds.size} beds x ${sunsets.size} sunsets x " +
+            "${sessions.size} sessions = $combinations combinations")
+        assertEquals(expected, combinations, "the grid did not cover every combination")
     }
 
     @Test
