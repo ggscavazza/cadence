@@ -333,16 +333,23 @@ def check_lock():
         )
 
     rules = set()
-    if os.path.exists(RULES_DOC):
+    if not os.path.exists(RULES_DOC):
+        problems.append(
+            "no CHALLENGES.md: the rule each case targets cannot be checked, and a rule list that can go "
+            "missing is not a rule list"
+        )
+    else:
         with open(RULES_DOC, encoding="utf-8") as f:
             for line in f:
                 m = re.match(r"^\|\s*(R\d{1,2})\s*\|", line)
                 if m:
                     rules.add(m.group(1))
+        if not rules:
+            problems.append("CHALLENGES.md lists no rules; the table is where a case's target has to exist")
     for case_id, rule in sorted(locked.items()):
-        if rule is None:
+        if rule is None or not rules:
             continue
-        if rules and rule not in rules:
+        if rule not in rules:
             problems.append(
                 f"{case_id} targets {rule}, which is not a rule in CHALLENGES.md; a case cannot point at a "
                 "rule that no longer exists"
