@@ -64,8 +64,19 @@ A challenge is not a preference. "I don't like the ten minutes" is not a challen
 | R10 | Nothing in `if_missed` schedules anything, and a missed day is not a debt. | `validate.py`: the closed `if_missed` object; mutations m07, m08, m11, m12, m23 |
 | R11 | A reference-only entry is never scheduled. | `validate.py`; mutations m07, m08 |
 | R12 | The sheet is generated, never edited. | `build.py --check` |
+| R13 | The library's shape is closed and its references resolve: an unknown key, a protocol placed twice, a one-way conflict, a self-conflict or a dangling id fails the validator. | `validate.py`: the closed objects, the day template and the conflicts; mutations m21, m22, m26 to m30 |
+
+`mutations.lock.json` records every case in the suite and the rule each one targets, and `mutations.py` fails when its own case list and the lock disagree. Deleting a case is therefore a deliberate edit to a file the suite does not own, which is the same arrangement as `papers.lock.json`: the requirement cannot be deleted along with the thing it governs.
 
 R7 and R8 have no mechanical referee, and saying so is part of the point. A suite can check that a split exists and that its arithmetic holds. It cannot check that the tier you gave a number is the right one.
+
+## Which files need a challenge
+
+A pull request that changes any of these has to name its rule, because each one can weaken the record or the referee that guards it:
+
+`protocols/protocols.json`, `protocols/protocols.schema.json`, `protocols/validate.py`, `protocols/mutations.py`, `protocols/mutations.lock.json`, `protocols/challenge_gate.py`, `protocols/test_challenge_gate.py`, `protocols/papers.lock.json`, `protocols/protocols.id-lock.json`, `protocols/build.py`, `protocols/CHALLENGES.md`.
+
+Removing a rule, a case or a lock entry is a change to the argument, so it needs an argument.
 
 ## When the rule itself is wrong
 

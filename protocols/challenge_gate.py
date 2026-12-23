@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Judge a pull request against the protocol data.
 
-A change to protocols.json has to say which rule it is testing, which claim it
-challenges, what the evidence is, and what it changes. This reads the pull
+A change to protocols.json, or to the suite, the locks or the rules that guard it,
+has to say which rule it is testing, which claim it challenges, what the evidence
+is, and what it changes. This reads the pull
 request body for those four things and fails when one is missing or names
 something the library does not have.
 
@@ -23,7 +24,22 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 LIB = os.path.join(HERE, "protocols.json")
 RULES = os.path.join(HERE, "CHALLENGES.md")
 
-DATA_FILE = "protocols/protocols.json"
+# Everything a change to which could weaken the record or the referee that guards
+# it. The data file is the obvious one; the suite, its lock, the gate and the rules
+# are the ones a deletion would use to look like a clean pull request.
+REFEREE_FILES = [
+    "protocols/protocols.json",
+    "protocols/protocols.schema.json",
+    "protocols/validate.py",
+    "protocols/mutations.py",
+    "protocols/mutations.lock.json",
+    "protocols/challenge_gate.py",
+    "protocols/test_challenge_gate.py",
+    "protocols/papers.lock.json",
+    "protocols/protocols.id-lock.json",
+    "protocols/build.py",
+    "protocols/CHALLENGES.md",
+]
 MIN_CHANGE_CHARS = 40
 DOI = re.compile(r"\b10\.[0-9]{4,9}/\S+")
 URL = re.compile(r"https?://\S+")
@@ -71,16 +87,21 @@ def protocol_ids(path=LIB):
     return {p["id"] for p in lib["protocols"]}
 
 
-def is_data_change(changed_files):
-    return any(line.strip() == DATA_FILE for line in changed_files)
+def guarded_changes(changed_files):
+    """The changed paths that need a challenge, in the order they appear."""
+    return [line.strip() for line in changed_files if line.strip() in REFEREE_FILES]
 
 
 def judge(body, changed, known_protocols, known_rules):
     """Return (ok, lines). Every line says what passed, what failed and what to do about it."""
     lines = []
     body = re.sub(r"<!--.*?-->", "", body, flags=re.S)
-    if not is_data_change(changed):
-        return True, ["ok: this pull request does not touch %s, so no challenge is required" % DATA_FILE]
+    guarded = guarded_changes(changed)
+    if not guarded:
+        return True, [
+            "ok: this pull request changes none of the files a challenge is required for, so there is "
+            "nothing to judge"
+        ]
 
     sections = headings(body)
     ok = True
@@ -156,10 +177,12 @@ def main():
         return 2
 
     ok, lines = judge(body, changed, protocol_ids(args.protocols), rule_ids(args.rules))
+    guarded = guarded_changes(changed)
     for line in lines:
         print(line)
     if not ok:
-        print("\nThis pull request changes %s but is not a challenge. See protocols/CHALLENGES.md." % DATA_FILE)
+        print("\nThis pull request changes %s but is not a challenge. See protocols/CHALLENGES.md."
+              % ", ".join(guarded))
         return 1
     print("ok: the pull request names what it tests")
     return 0

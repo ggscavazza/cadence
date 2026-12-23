@@ -1,6 +1,6 @@
 {
   "schema_version": "2.3.0",
-  "library_version": "2026.12.23.8",
+  "library_version": "2026.12.23.9",
   "generated": "2026-12-23",
   "title": "Setlist protocol library",
   "subject": "Andrew Huberman's published behavioural protocols, as sources rather than as advice",
@@ -854,16 +854,16 @@
       ],
       "evidence": {
         "tier": "established",
-        "summary": "A controlled study gave 400mg of caffeine at 0, 3 and 6 hours before habitual bedtime: sleep was disrupted at every interval, and worse the closer it came to bed, with effects visible on objective sleep monitoring. The size of the effect varies with dose, tolerance and genetics, which is why his window has moved between 8 and 12 hours. The tier is for the direction; the eight-hour cut-off is graded separately.",
+        "summary": "A controlled study gave 400mg of caffeine at 0, 3 and 6 hours before habitual bedtime: sleep was disrupted at every interval, and worse the closer it came to bed, with effects visible on objective sleep monitoring. The size of the effect varies with dose, tolerance and genetics, which is why his window has moved between 8 and 12 hours. The tier is for the direction; the ten-hour cut-off the app draws is graded separately.",
         "claim_tiers": [
           {
             "claim": "Caffeine in the hours before bed costs deep sleep, and the closer to bedtime the worse it gets.",
             "tier": "established"
           },
           {
-            "claim": "Eight hours before bed is the cut-off.",
+            "claim": "Ten hours before bed is the cut-off, and eight is enough for some people.",
             "tier": "thin",
-            "note": "The controlled study measured 0, 3 and 6 hours before bedtime, not 8. The app's ten hours is a margin built on the 6-hour result, and his own window has moved between 8 and 12."
+            "note": "The controlled study measured 0, 3 and 6 hours before bedtime, not 8 or 10. The app keeps a margin on the six-hour result, and his own window has moved between 8 and 12."
           }
         ],
         "papers": [

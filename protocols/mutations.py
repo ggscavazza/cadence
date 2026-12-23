@@ -16,6 +16,7 @@ runs validate.py in a temporary directory, so the real files are never touched.
 import copy
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -29,6 +30,8 @@ FILES = {
     "papers": "papers.lock.json",
 }
 VALIDATOR = os.path.join(HERE, "validate.py")
+LOCK = os.path.join(HERE, "mutations.lock.json")
+RULES_DOC = os.path.join(HERE, "CHALLENGES.md")
 
 
 def protocol(lib, pid):
@@ -289,6 +292,64 @@ CASES = [
 ]
 
 
+def check_lock():
+    """The case list and the lock have to agree, or a case can be deleted and the suite still says ok.
+
+    The lock is the record of what the suite must refuse, and it lives in a file the
+    suite does not own, the same way papers.lock.json holds the disclosure requirement
+    that the entry it governs could otherwise delete.
+    """
+    problems = []
+    if not os.path.exists(LOCK):
+        return [
+            "no mutations.lock.json: without it the record of what the suite must refuse lives "
+            "only in the suite, and deleting a case deletes its requirement"
+        ]
+    with open(LOCK, encoding="utf-8") as f:
+        lock = json.load(f)
+    entries = lock.get("cases")
+    if not isinstance(entries, list) or not entries:
+        return ["mutations.lock.json: cases must be a non-empty list"]
+    locked = {}
+    for entry in entries:
+        case_id = entry.get("id") if isinstance(entry, dict) else None
+        if not isinstance(case_id, str):
+            problems.append("mutations.lock.json: every entry needs an id")
+            continue
+        if case_id in locked:
+            problems.append(f"mutations.lock.json: duplicate case {case_id!r}")
+        locked[case_id] = entry.get("rule")
+
+    present = [name.split()[0] for name, _, _ in CASES]
+    for case_id in sorted(set(locked) - set(present)):
+        problems.append(
+            f"{case_id} is in mutations.lock.json but has no case; a case cannot be removed by deleting it "
+            "from the suite, so restore it or remove it from the lock in the same commit"
+        )
+    for case_id in sorted(set(present) - set(locked)):
+        problems.append(
+            f"{case_id} is a case but is not in mutations.lock.json; add it there with the rule it tests, "
+            "so the requirement is recorded outside the suite"
+        )
+
+    rules = set()
+    if os.path.exists(RULES_DOC):
+        with open(RULES_DOC, encoding="utf-8") as f:
+            for line in f:
+                m = re.match(r"^\|\s*(R\d{1,2})\s*\|", line)
+                if m:
+                    rules.add(m.group(1))
+    for case_id, rule in sorted(locked.items()):
+        if rule is None:
+            continue
+        if rules and rule not in rules:
+            problems.append(
+                f"{case_id} targets {rule}, which is not a rule in CHALLENGES.md; a case cannot point at a "
+                "rule that no longer exists"
+            )
+    return problems
+
+
 def run(files, validator=VALIDATOR):
     """Validate one mutated file set in a throwaway directory."""
     with tempfile.TemporaryDirectory() as tmp:
@@ -303,6 +364,13 @@ def run(files, validator=VALIDATOR):
 
 
 def main():
+    problems = check_lock()
+    if problems:
+        for problem in problems:
+            print("FAIL:", problem)
+        print("\nthe case list and mutations.lock.json disagree")
+        return 1
+
     base = {}
     for key, filename in FILES.items():
         with open(os.path.join(HERE, filename), encoding="utf-8") as f:
