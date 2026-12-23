@@ -32,17 +32,21 @@ def ek_pair(num):
 def main(out):
     amap=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'art-map.json')))
     artdir=os.path.join(out,'exercises'); os.makedirs(artdir,exist_ok=True)
-    n=0
+    written=set(); n=0
     for fid,info in amap.items():
         try: pair=ek_pair(info['num'])
         except FileNotFoundError: print('skip',info['num']); continue
         for i,img in enumerate(pair):
-            img.save(f"{artdir}/ek-{info['num']}-{i}.webp",'WEBP',lossless=True,quality=100,method=4); n+=1
+            path=f"{artdir}/ek-{info['num']}-{i}.webp"
+            img.save(path,'WEBP',lossless=True,quality=100,method=4); n+=1; written.add(path)
     for k,(poses,props) in PAIRS.items():
         for i,p in enumerate(poses):
             img=rig.render(p,props=props,size=SIZE,ss=4)
-            img.save(f'{artdir}/pg-{k}-{i}.webp','WEBP',lossless=True,quality=100,method=4); n+=1
-    print('frames',n)
+            path=f'{artdir}/pg-{k}-{i}.webp'
+            img.save(path,'WEBP',lossless=True,quality=100,method=4); n+=1; written.add(path)
+    # writes is not files: the 166 Everkinetic-mapped exercises share 148 drawings, so a run
+    # writes the same ek-<num>-<i>.webp more than once. The file count is what is on disk.
+    print(f'frames {len(written)} files, {n} writes')
 
 if __name__=='__main__':
     main(sys.argv[1] if len(sys.argv)>1 else 'library')

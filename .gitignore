@@ -9,3 +9,7 @@ local.properties
 .idea/
 .DS_Store
 captures/
+
+# Python, for the library build scripts
+__pycache__/
+*.pyc
