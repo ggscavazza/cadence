@@ -10,29 +10,126 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  GRADLE_OPTS: -Dorg.gradle.daemon=false
+
 jobs:
-  test-and-build:
+  tests:
+    name: Unit tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
-
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.7"
-
-      - name: Unit tests
-        run: gradle :core:test --no-daemon --stacktrace
-
-      - name: Build debug APK
-        run: gradle :app:assembleDebug --no-daemon --stacktrace
-
+      # Includes the start-path CPU budget, which prints every step's median.
+      - name: Core tests
+        run: gradle :core:test --stacktrace
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: setlist-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: core-test-results
+          path: core/build/reports/tests/test
+          if-no-files-found: warn
+
+  screenshots:
+    name: Screenshot renders
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+      - name: Render every screen
+        run: gradle :app:testDebugUnitTest --tests "dev.cadence.app.ScreenshotTest" --stacktrace
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cadence-renders
+          path: /tmp/shots/*.png
           if-no-files-found: error
+
+  protocols:
+    name: Protocol data
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate the protocol library
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          cp protocols/protocols.json protocols/validate.py protocols/protocols.schema.json \
+             protocols/papers.lock.json protocols/protocols.id-lock.json protocols/build.py "$work"/
+          ( cd "$work" && python3 validate.py )
+      # AT-A-GLANCE.md is generated from the data; a stale sheet is a lie in the docs.
+      - name: The sheet matches the data
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          cp protocols/protocols.json protocols/validate.py protocols/protocols.schema.json \
+             protocols/papers.lock.json protocols/protocols.id-lock.json protocols/build.py \
+             protocols/mutations.py protocols/AT-A-GLANCE.md "$work"/
+          ( cd "$work" && python3 build.py --check )
+      # The only thing in the tree that proves the validator rejects what it claims to
+      # reject. A validator nobody has tried to break is a gate that proves nothing.
+      - name: Prove the validator rejects what it claims to
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          cp protocols/protocols.json protocols/validate.py protocols/protocols.schema.json \
+             protocols/papers.lock.json protocols/protocols.id-lock.json protocols/mutations.py \
+             protocols/build.py "$work"/
+          ( cd "$work" && python3 mutations.py )
+      # The id lock fails closed: a validator that passes without it would let a renamed
+      # or deleted protocol through unnoticed, so the gate proves the lock is required.
+      - name: A missing id lock must fail
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          cp protocols/protocols.json protocols/validate.py protocols/protocols.schema.json \
+             protocols/papers.lock.json "$work"/
+          if ( cd "$work" && python3 validate.py ); then
+            echo "validate.py passed without protocols.id-lock.json; the id lock is not enforced" >&2
+            exit 1
+          fi
+
+  release-size:
+    name: Release size
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+      - name: Build the release APK
+        run: gradle :app:assembleRelease --stacktrace
+      - name: Print the size and its assets share, and fail over 15 MB
+        run: |
+          set -euo pipefail
+          apk="$(ls app/build/outputs/apk/release/*.apk | head -1)"
+          bytes=$(stat -c%s "$apk")
+          mb=$(awk -v b="$bytes" 'BEGIN { printf "%.2f", b/1048576 }')
+          echo "release apk: $apk ${mb} MB"
+          assets=$(unzip -l "$apk" | awk '$4 ~ /^assets\// { s += $1 } END { print s + 0 }')
+          awk -v a="$assets" -v t="$bytes" 'BEGIN {
+            printf "assets share: %.2f MB of %.2f MB (%.0f%%)\n", a/1048576, t/1048576, 100*a/t
+          }'
+          # The gate is 15 MB because the release APK measures 14.36 MB and the frames are
+          # the feature he asked for: every exercise shows its movement. The assets share
+          # is printed above so it cannot creep silently.
+          if [ "$bytes" -gt 15728640 ]; then
+            echo "release APK is ${mb} MB, over the 15 MB gate" >&2
+            exit 1
+          fi

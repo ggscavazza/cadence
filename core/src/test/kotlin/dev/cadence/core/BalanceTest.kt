@@ -1,0 +1,129 @@
+package dev.cadence.core
+
+import java.time.LocalDate
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class BalanceTest {
+
+    private val monday = LocalDate.of(2026, 12, 21)
+
+    private fun block(
+        slug: String = "push-up",
+        primary: List<Muscle> = listOf(Muscle.Chest),
+        secondary: List<Muscle> = listOf(Muscle.Triceps),
+        sets: Int = 3
+    ) = LoggedBlock(slug, slug, primary, secondary, sets, workSeconds = 90, kcal = 12.0)
+
+    @Test
+    fun `a muscle gets full credit when it drives the movement and half when it assists`() {
+        val credits = Balance.credits(block())
+        assertEquals(3.0, credits.getValue(Muscle.Chest))
+        assertEquals(1.5, credits.getValue(Muscle.Triceps))
+    }
+
+    @Test
+    fun `a muscle that both drives and assists is not counted twice`() {
+        val credits = Balance.credits(block(primary = listOf(Muscle.Chest), secondary = listOf(Muscle.Chest)))
+        assertEquals(3.0, credits.getValue(Muscle.Chest))
+        assertEquals(1, credits.size)
+    }
+
+    @Test
+    fun `the week is monday to sunday`() {
+        assertEquals(LocalDate.of(2026, 12, 21), Balance.weekStart(LocalDate.of(2026, 12, 23)))
+        assertEquals(LocalDate.of(2026, 12, 21), Balance.weekStart(LocalDate.of(2026, 12, 27)))
+        assertEquals(LocalDate.of(2026, 12, 21), Balance.weekStart(LocalDate.of(2026, 12, 21)))
+    }
+
+    @Test
+    fun `sessions outside the week are left out`() {
+        val sessions = listOf(
+            LoggedSession.of(monday, listOf(block())),
+            LoggedSession.of(monday.minusDays(1), listOf(block(sets = 10))),
+            LoggedSession.of(monday.plusDays(7), listOf(block(sets = 10)))
+        )
+        val weekly = Balance.weekly(sessions, monday.plusDays(2))
+        assertEquals(3.0, weekly.getValue(Muscle.Chest))
+    }
+
+    @Test
+    fun `deficits only report muscles under the floor of their band`() {
+        val weekly = mapOf(Muscle.Chest to 14.0, Muscle.Back to 2.0)
+        val deficits = Balance.deficits(weekly)
+        assertEquals(0.0, deficits.getValue(Muscle.Chest))
+        // The back band follows the shipped library, which maps lats and middle back
+        // onto one muscle, so the floor is read from the band rather than hard-coded.
+        assertEquals(Balance.targets.getValue(Muscle.Back).first - 2.0, deficits.getValue(Muscle.Back))
+        assertEquals(Muscle.entries.size, deficits.size)
+    }
+
+    @Test
+    fun `status follows the band edges`() {
+        val band = Balance.targets.getValue(Muscle.Chest)
+        assertEquals(BalanceStatus.Short, Balance.status(Muscle.Chest, band.first - 1.0))
+        assertEquals(BalanceStatus.OnTrack, Balance.status(Muscle.Chest, band.first.toDouble()))
+        assertEquals(BalanceStatus.OnTrack, Balance.status(Muscle.Chest, band.last.toDouble()))
+        assertEquals(BalanceStatus.High, Balance.status(Muscle.Chest, band.last + 1.0))
+    }
+
+    @Test
+    fun `the shortlist leads with the biggest gap`() {
+        val weekly = mapOf(
+            Muscle.Chest to 2.0,
+            Muscle.Back to 0.0,
+            Muscle.Calves to 4.0,
+            Muscle.Core to 20.0
+        )
+        val shortlist = Balance.shortlist(weekly, limit = 3)
+        assertEquals(3, shortlist.size)
+        assertEquals(shortlist.map { it.second }.sortedDescending(), shortlist.map { it.second })
+        assertTrue(shortlist.all { it.second > 0.0 })
+        assertTrue(shortlist.none { it.first == Muscle.Core }, "core is over its band, not short")
+        assertTrue(shortlist.any { it.first == Muscle.Back })
+    }
+
+    @Test
+    fun `a logged session survives a round trip through storage`() {
+        val session = LoggedSession.of(monday, listOf(block(), block(slug = "squat", primary = listOf(Muscle.Quadriceps), secondary = listOf(Muscle.Glutes))))
+        val decoded = SessionLog.decode(SessionLog.encode(listOf(session)))
+        assertEquals(1, decoded.size)
+        assertEquals(monday, decoded.first().day)
+        assertEquals(2, decoded.first().blocks.size)
+        assertEquals(session.blocks.first().slug, decoded.first().blocks.first().slug)
+        assertEquals(session.blocks.first().sets, decoded.first().blocks.first().sets)
+    }
+
+    @Test
+    fun `broken storage does not crash the app`() {
+        assertEquals(emptyList(), SessionLog.decode("not json"))
+        assertEquals(emptyList(), SessionLog.decode(""))
+    }
+
+    @Test
+    fun `a planned session converts into a logged one with the same work`() {
+        val catalog = Catalog.bundled()
+        val profile = Profile(weightKg = 80.0, minutes = 15, equipment = setOf("Bodyweight"))
+        val session = Planner.plan(catalog, profile, monday)
+        val logged = SessionLog.from(session, profile.weightKg)
+        assertEquals(session.blocks.size, logged.blocks.size)
+        assertEquals(session.workSeconds, logged.workSeconds)
+        assertEquals(session.kcal, logged.kcal, 1e-9)
+        assertEquals(monday, logged.day)
+    }
+    @Test
+    fun `a session keeps the difficulty it was run at`() {
+        val catalog = Catalog.bundled()
+        val profile = Profile(weightKg = 80.0, minutes = 15, equipment = setOf("Bodyweight"))
+        val session = Planner.plan(catalog, profile, monday)
+        val logged = SessionLog.from(session, profile.weightKg)
+            .copy(difficulty = Difficulty.Advanced)
+        val decoded = SessionLog.decode(SessionLog.encode(listOf(logged))).single()
+        assertEquals(Difficulty.Advanced, decoded.difficulty)
+        // A log written before the field existed reads as Intermediate rather than failing.
+        val older = SessionLog.encode(listOf(logged)).replace(",\"difficulty\":\"advanced\"", "")
+        assertEquals(Difficulty.Intermediate, SessionLog.decode(older).single().difficulty)
+    }
+
+}

@@ -1,0 +1,2305 @@
+{
+  "schema_version": "2.3.0",
+  "library_version": "2026.12.23.7",
+  "generated": "2026-12-23",
+  "title": "Setlist protocol library",
+  "subject": "Andrew Huberman's published behavioural protocols, as sources rather than as advice",
+  "counts": {
+    "protocols": 23,
+    "categories": 11,
+    "scheduled": 22,
+    "reference_only": 1,
+    "excluded": 7
+  },
+  "read_me": "Every entry names what Huberman says, where he said it, and how strong the evidence is. Nothing here is medical advice and nothing here tells anyone to take anything. The app schedules the protocols that are behavioural and free; the one reference-only entry, sleep supplements, is never prompted.",
+  "evidence_scale": [
+    {
+      "id": "established",
+      "label": "Well established",
+      "definition": "Repeated human trials or meta-analyses agree on the main effect, and the effect survives replication.",
+      "what_it_means": "Do it and expect the stated effect. The uncertainty is in the size, not the direction."
+    },
+    {
+      "id": "plausible",
+      "label": "Plausible",
+      "definition": "Human studies exist and point the same way, but they are few, small, short, or use proxies rather than the outcome people care about.",
+      "what_it_means": "Reasonable to try. Judge it on how you feel and sleep over two to four weeks, not on the promise."
+    },
+    {
+      "id": "thin",
+      "label": "Thin",
+      "definition": "The mechanism is real and the reasoning is sound, but direct human evidence for this specific practice is missing, weak or mixed. Some of it rests on how the body works rather than on trials of the practice.",
+      "what_it_means": "Treat it as an experiment, not a rule. If it costs you something, drop it."
+    },
+    {
+      "id": "opinion",
+      "label": "His practice, not evidence",
+      "definition": "Huberman describes what he personally does. There is no trial behind it, and he says so.",
+      "what_it_means": "It is a data point about one person. The app shows it if asked and never recommends it."
+    }
+  ],
+  "anchors": {
+    "wake": "minutes after the wake time the app holds for today",
+    "sleep": "minutes relative to tonight's bedtime target; negative is before bed",
+    "meal": "minutes after a logged meal",
+    "clock": "a fixed wall-clock time",
+    "free": "no anchor; the app offers a default window and the person moves it"
+  },
+  "notes": [
+    "Numbers are quoted as he published them, with the source named, because his published numbers have changed between 2021 and 2024. Where they changed, the entry carries both versions instead of silently picking one.",
+    "Every protocol is behavioural and free except the one marked reference_only. Nothing requires a purchase, a device or a supplement.",
+    "Ids are permanent. Renaming an id is a migration, not an edit; validate.py enforces the lock in protocols.id-lock.json.",
+    "Window values in practice.window_min are the app's scheduling windows, chosen so a day can be assembled from wake and bedtime. They are not times Huberman states, unless the entry says so; his own instructions are the ones in practice.details and the sources.",
+    "Paper ids are stable keys, and provenance is checked by id rather than by citation text. A paper declares what needs disclosing under requires_disclosure; every disclosure names its paper_id and lists the topics it covers. validate.py fails when a declared topic has no disclosure naming that paper, or when a disclosure names a paper the entry does not cite, so rewording a citation cannot drop a disclosure."
+  ],
+  "protocols": [
+    {
+      "id": "light.morning",
+      "name": "Morning sunlight",
+      "category": "light",
+      "optionality": "anchor",
+      "one_liner": "Ten minutes of outside light soon after waking, before any screen.",
+      "what_it_is": "Go outside within the first hour after waking and let daylight reach your eyes. No sunglasses, no window, no windshield. Glasses and contacts are fine. Never stare at the sun and never look at any light that hurts.",
+      "his_claim": "Early bright light sets the body clock for the whole day: it produces the morning cortisol pulse at the right time, raises alertness and mood through the morning, and starts the timer that makes sleep come at the right hour that night.",
+      "mechanism": "Light-sensitive cells in the eye signal the suprachiasmatic nucleus, which sets circadian phase and drives the morning cortisol rise.",
+      "practice": {
+        "anchor": "wake",
+        "window_min": [
+          0,
+          60
+        ],
+        "duration_min": [
+          5,
+          30
+        ],
+        "duration_by_condition": [
+          {
+            "condition": "clear or mostly clear sky",
+            "minutes": 10
+          },
+          {
+            "condition": "cloud cover",
+            "minutes": 15
+          },
+          {
+            "condition": "heavy overcast or rain",
+            "minutes": 20,
+            "note": "up to 30 in his earliest version"
+          }
+        ],
+        "frequency": "daily, at least 80% of days",
+        "details": [
+          "Face toward the light, do not look into the sun.",
+          "A walk outside does double duty: light plus the optic flow of moving forward.",
+          "If it is still dark when you wake, turn on the brightest indoor lights you have, then get outside once the sun is up.",
+          "Indoor light is around 1,000 lux; outdoor light on a cloudy day is around 10,000. This is why the window and the sunglasses defeat the practice.",
+          "In heat and humidity, the coolest hour is the right hour, shade still counts (outdoor shade is far brighter than indoors), and water comes with you."
+        ]
+      },
+      "variants": [
+        {
+          "source": "Toolkit for Sleep newsletter, 20 Sep 2021",
+          "numbers": "10 min bright, 20 min cloudy, 30-60 min very overcast",
+          "source_key": "newsletter-toolkit-for-sleep-2021"
+        },
+        {
+          "source": "Sleep Toolkit episode, 8 Aug 2022",
+          "numbers": "5 min clear, 10 min cloudy, 20-30 min dense overcast",
+          "source_key": "episode-sleep-toolkit-2022"
+        },
+        {
+          "source": "Using Light for Health newsletter, 24 Jan 2023",
+          "numbers": "5-10 min sunny, 15-20 min overcast",
+          "source_key": "newsletter-using-light-2023"
+        },
+        {
+          "source": "The Daily Blueprint",
+          "numbers": "5-10 min sunny, 10-15 min cloudy, up to 30 min overcast",
+          "source_key": "daily-blueprint"
+        }
+      ],
+      "evidence": {
+        "tier": "established",
+        "summary": "That light at the right time of day entrains the human circadian clock and shifts sleep timing is one of the most replicated findings in chronobiology. What is not established is the exact minute count: his published numbers vary by source and were never a measured dose-response. The direction is solid; the dose is a heuristic. The consensus paper cited here is lighting-industry funded, with Signify, Philips, Lutron, Samsung and View among the competing interests, so it is a consensus rather than neutral evidence; the tier rests on the chronobiology, not on that paper.",
+        "papers": [
+          {
+            "citation": "Brown TM et al., Recommendations for daytime, evening, and nighttime indoor light exposure to best support physiology, sleep, and wakefulness in healthy adults, PLOS Biology, 2022",
+            "note": "consensus recommendations on light timing and intensity",
+            "id": "brown-2022-plos-biology",
+            "requires_disclosure": [
+              "industry_funding"
+            ],
+            "doi": "10.1371/journal.pbio.3001571",
+            "url": "https://doi.org/10.1371/journal.pbio.3001571"
+          }
+        ],
+        "disclosures": [
+          {
+            "paper_id": "brown-2022-plos-biology",
+            "covers": [
+              "industry_funding"
+            ],
+            "text": "The PLOS Biology consensus paper is industry-funded (Signify, Philips, Lutron, Samsung, View and others declared competing interests). It is cited as a consensus, not as independent evidence."
+          }
+        ]
+      },
+      "sources": [
+        {
+          "kind": "episode",
+          "title": "Sleep Toolkit: Tools for Optimizing Sleep & Sleep-Wake Timing",
+          "date": "2022-08-08",
+          "url": "https://www.hubermanlab.com/episode/sleep-toolkit-tools-for-optimizing-sleep-and-sleep-wake-timing",
+          "timestamps": [
+            "00:15:10",
+            "00:20:44",
+            "00:26:18"
+          ]
+        },
+        {
+          "kind": "newsletter",
+          "title": "Toolkit for Sleep",
+          "date": "2021-09-20",
+          "url": "https://www.hubermanlab.com/newsletter/toolkit-for-sleep",
+          "timestamps": []
+        },
+        {
+          "kind": "newsletter",
+          "title": "Using Light for Health",
+          "date": "2023-01-24",
+          "url": "https://www.hubermanlab.com/newsletter/using-light-for-health",
+          "timestamps": []
+        },
+        {
+          "kind": "page",
+          "title": "The Daily Blueprint",
+          "date": null,
+          "url": "https://www.hubermanlab.com/daily-blueprint",
+          "timestamps": []
+        }
+      ],
+      "safety": [
+        "Never look directly at the sun, including at sunrise, and never at any light bright enough to hurt.",
+        "Sunlight on skin is a separate question from light in the eyes; this protocol does not ask for skin exposure.",
+        "Heat: do not stand in direct sun at 35C to get light. Shade outdoors, early morning, water. Skip it and use a bright window rather than risk heat illness."
+      ],
+      "if_missed": {
+        "action": "offer_afternoon_light_early",
+        "message": "Missed it. Get outside before noon if you can, and nothing is owed tomorrow.",
+        "source_note": "Huberman says to take twice as long the next day. The app does not: a doubled target tomorrow is a debt, and this design promises none. Afternoon light today is the substitute."
+      },
+      "app": {
+        "title": "Morning light",
+        "line": "Outside, no sunglasses, 10 minutes.",
+        "why": "Sets your clock for tonight's sleep.",
+        "done": "Got the light"
+      },
+      "tags": [
+        "zero_cost",
+        "outdoor",
+        "circadian"
+      ],
+      "conflicts": [],
+      "deviation_from_source": {
+        "applies": true,
+        "note": "His published durations differ by source; the app uses the Daily Blueprint's numbers as the default. A missed morning is replaced the same day, not doubled the next, which departs from his instruction."
+      }
+    },
+    {
+      "id": "light.afternoon",
+      "name": "Late-afternoon light",
+      "category": "light",
+      "optionality": "core",
+      "one_liner": "Get outside again in the last hours of daylight.",
+      "what_it_is": "A second outdoor light exposure in the late afternoon, before sunset, ideally while walking.",
+      "his_claim": "Afternoon light gives the clock a second anchor point, tells the brain that evening is coming, and blunts some of the harm of bright artificial light later that night.",
+      "mechanism": "A second phase-setting light signal, plus the longer wavelengths present at low solar angle.",
+      "practice": {
+        "anchor": "wake",
+        "window_min": [
+          540,
+          720
+        ],
+        "duration_min": [
+          10,
+          20
+        ],
+        "frequency": "daily when possible, especially on days the morning light was missed",
+        "details": [
+          "Before sunset, not after.",
+          "Overcast still counts; the yellow and orange wavelengths come through cloud.",
+          "In heat, take it in shade or at the coolest hour; outdoor shade is still far brighter than any indoor light."
+        ],
+        "sunset_clamped": true,
+        "window_note": "Nine to twelve hours after waking, clamped to 45 minutes before sunset. The window is the app's scheduling choice; his instruction is late afternoon, before sunset."
+      },
+      "evidence": {
+        "tier": "plausible",
+        "summary": "Evening light exposure reliably shifts circadian phase and suppresses melatonin. The specific claim that earlier evening light blunts later light comes from one laboratory study: 12 healthy young women, single lab, surrogate outcomes, with 2.5 hours of light from 18:30 and a one-hour challenge at 22:30-23:30. That supports the direction, not the outdoor sunset practice the app schedules.",
+        "papers": [
+          {
+            "citation": "Early evening light mitigates sleep compromising physiological and alerting responses to subsequent late evening light, Scientific Reports 9, s41598-019-52352-w, 2019",
+            "url": "https://www.nature.com/articles/s41598-019-52352-w",
+            "note": "n=12, young women only, single laboratory, surrogate physiological outcomes; prior light 18:30-21:00, challenge 22:30-23:30",
+            "id": "early-evening-light-2019"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "kind": "episode",
+          "title": "Sleep Toolkit: Tools for Optimizing Sleep & Sleep-Wake Timing",
+          "date": "2022-08-08",
+          "url": "https://www.hubermanlab.com/episode/sleep-toolkit-tools-for-optimizing-sleep-and-sleep-wake-timing",
+          "timestamps": [
+            "00:51:59"
+          ]
+        },
+        {
+          "kind": "newsletter",
+          "title": "Using Light for Health",
+          "date": "2023-01-24",
+          "url": "https://www.hubermanlab.com/newsletter/using-light-for-health",
+          "timestamps": []
+        }
+      ],
+      "safety": [],
+      "if_missed": {
+        "action": "dim_earlier",
+        "message": "No afternoon light. Start dimming the house an hour earlier tonight.",
+        "source_note": "His stated logic: afternoon light reduces the cost of late-night brightness, so without it, reduce the brightness."
+      },
+      "app": {
+        "title": "Afternoon light",
+        "line": "Outside before sunset, 10 minutes.",
+        "why": "Anchors the evening end of your clock.",
+        "done": "Went out"
+      },
+      "tags": [
+        "zero_cost",
+        "outdoor",
+        "circadian"
+      ],
+      "conflicts": []
+    },
+    {
+      "id": "light.evening-dim",
+      "name": "Dim the lights after sunset",
+      "category": "light",
+      "optionality": "anchor",
+      "one_liner": "As little artificial light as you can safely use, from sunset to bed.",
+      "what_it_is": "After sunset, use only as much light as you need to move around safely. Overhead lights off, lamps low, screens dimmed. If you are up between 10pm and 4am, use dim red or amber light rather than white.",
+      "his_claim": "Bright light at night suppresses melatonin and delays the clock, which is why the last hours before bed should be dim. He also links repeated bright light between 10pm and 4am to lower mood and dopamine; that part rests on preclinical work and is not part of the established finding.",
+      "mechanism": "Light at night signals the clock that the day is still going: melatonin release drops and phase shifts later.",
+      "practice": {
+        "anchor": "sleep",
+        "window_min": [
+          -300,
+          -60
+        ],
+        "duration_min": [
+          0,
+          0
+        ],
+        "frequency": "every night",
+        "details": [
+          "Only as much light as safety requires; candlelight and moonlight are fine.",
+          "Blue blockers help a little; dimming helps more.",
+          "Red or amber bulbs for the last hour, off at bedtime."
+        ]
+      },
+      "evidence": {
+        "tier": "established",
+        "summary": "Light at night suppresses melatonin and delays circadian phase, and even ordinary room light during sleep has measurable metabolic effects in a controlled study. That dimming the evening protects sleep follows from well-replicated physiology. The mood and dopamine clause is his, and the evidence behind it is largely preclinical.",
+        "papers": [
+          {
+            "citation": "Mason IC et al., Light exposure during sleep impairs cardiometabolic function, PNAS 119(12):e2113290119, 2022",
+            "url": "https://www.pnas.org/doi/10.1073/pnas.2113290119",
+            "note": "one night at 100 lux during sleep raised heart rate, lowered HRV and increased next-morning insulin resistance",
+            "id": "mason-2022-pnas-light-sleep"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "kind": "episode",
+          "title": "Sleep Toolkit: Tools for Optimizing Sleep & Sleep-Wake Timing",
+          "date": "2022-08-08",
+          "url": "https://www.hubermanlab.com/episode/sleep-toolkit-tools-for-optimizing-sleep-and-sleep-wake-timing",
+          "timestamps": [
+            "00:51:59",
+            "00:56:45"
+          ]
+        },
+        {
+          "kind": "episode",
+          "title": "Using Light (Sunlight, Blue Light & Red Light) to Optimize Health",
+          "date": "2022-04-18",
+          "url": "https://www.hubermanlab.com/episode/using-light-sunlight-blue-light-and-red-light-to-optimize-health",
+          "timestamps": [
+            "01:28:54",
+            "01:32:44"
+          ]
+        },
+        {
+          "kind": "newsletter",
+          "title": "Toolkit for Sleep",
+          "date": "2021-09-20",
+          "url": "https://www.hubermanlab.com/newsletter/toolkit-for-sleep",
+          "timestamps": []
+        }
+      ],
+      "safety": [
+        "Keep enough light to move safely; this is not a reason to trip in the dark."
+      ],
+      "if_missed": {
+        "action": "guidance_only",
+        "message": "Bright night. Get the morning light tomorrow and do not chase it with a later wake time.",
+        "source_note": "He treats a single bright night as recoverable through the next morning's light rather than through extra sleep."
+      },
+      "app": {
+        "title": "Lights down",
+        "line": "Overheads off. Lamps low. Screens dim.",
+        "why": "Protects melatonin for the next two hours.",
+        "done": "Dimmed"
+      },
+      "tags": [
+        "zero_cost",
+        "indoor",
+        "circadian"
+      ],
+      "conflicts": []
+    },
+    {
+      "id": "sleep.consistency",
+      "name": "Same wake time, every day",
+      "category": "sleep",
+      "optionality": "anchor",
+      "one_liner": "Wake within an hour of the same time, weekends included.",
+      "what_it_is": "A fixed wake time, held to within about an hour on days off, and going to bed when you first feel sleepy rather than pushing through it.",
+      "his_claim": "A stable wake time is what lets the clock predict, and prediction is what makes waking easy and sleep come at the right hour. He treats weekend sleep-ins as one of the ways a good week comes undone, rather than as harmless recovery.",
+      "mechanism": "Circadian phase is set primarily by the timing of light and wake, not by bedtime; a moving wake time moves everything downstream.",
+      "practice": {
+        "anchor": "clock",
+        "window_min": [
+          0,
+          0
+        ],
+        "duration_min": [
+          0,
+          0
+        ],
+        "frequency": "daily",
+        "details": [
+          "Plus or minus one hour, days off included.",
+          "Go to bed when sleepy first arrives; pushing through it is one reason people wake at 3am.",
+          "After a bad night, still get up on time: the repair is the next night, not a later morning."
+        ]
+      },
+      "evidence": {
+        "tier": "plausible",
+        "summary": "Irregular sleep timing and social jetlag are consistently associated with worse metabolic and mood outcomes in large observational studies, and circadian phase is demonstrably set by wake and light timing. What is weaker is direct trial evidence that holding a one-hour band improves outcomes on its own.",
+        "papers": []
+      },
+      "sources": [
+        {
+          "kind": "episode",
+          "title": "Sleep Toolkit: Tools for Optimizing Sleep & Sleep-Wake Timing",
+          "date": "2022-08-08",
+          "url": "https://www.hubermanlab.com/episode/sleep-toolkit-tools-for-optimizing-sleep-and-sleep-wake-timing",
+          "timestamps": [
+            "01:28:20"
+          ]
+        },
+        {
+          "kind": "newsletter",
+          "title": "Toolkit for Sleep",
+          "date": "2021-09-20",
+          "url": "https://www.hubermanlab.com/newsletter/toolkit-for-sleep",
+          "timestamps": []
+        },
+        {
+          "kind": "page",
+          "title": "The Daily Blueprint",
+          "date": null,
+          "url": "https://www.hubermanlab.com/daily-blueprint",
+          "timestamps": []
+        }
+      ],
+      "safety": [],
+      "if_missed": {
+        "action": "no_compensatory_sleep_in",
+        "message": "Slept in. Keep tomorrow's wake time where it was, even if tonight is short.",
+        "source_note": "His recovery rule: sleeping more than an hour past the usual wake time phase-delays the clock and makes the next night harder."
+      },
+      "app": {
+        "title": "Same wake time",
+        "line": "Alarm set for the usual time, today too.",
+        "why": "The one habit every other protocol leans on.",
+        "done": "Up on time"
+      },
+      "tags": [
+        "zero_cost",
+        "circadian",
+        "foundation"
+      ],
+      "conflicts": []
+    },
+    {
+      "id": "sleep.environment",
+      "name": "Cool, dark room",
+      "category": "sleep",
+      "optionality": "anchor",
+      "one_liner": "Dark as you can make it, and cool enough to need a blanket.",
+      "what_it_is": "A bedroom with no light sources you can avoid, and a temperature low enough that you want a blanket you can throw off.",
+      "his_claim": "Core temperature has to fall for sleep to start and stay, so a cool room helps it fall. And a single night of ordinary room light during sleep, 100 lux, raised heart rate, lowered heart-rate variability and increased next-morning insulin resistance in a controlled study, with melatonin unchanged.",
+      "mechanism": "Sleep onset follows the drop in core temperature; light during sleep suppresses melatonin and raises sympathetic activity.",
+      "practice": {
+        "anchor": "sleep",
+        "window_min": [
+          -60,
+          0
+        ],
+        "duration_min": [
+          0,
+          0
+        ],
+        "frequency": "every night",
+        "details": [
+          "Blackout blinds or an eye mask.",
+          "Phone face down, or out of the room.",
+          "Cooler than you think, with a removable blanket rather than a warm room."
+        ]
+      },
+      "evidence": {
+        "tier": "established",
+        "summary": "Light during sleep has controlled evidence of harm at ordinary bedroom brightness (100 lux), and the link between falling core temperature and sleep onset is textbook physiology. The exact room temperature is not established; his 'one to three degrees cooler' is a practical instruction.",
+        "papers": [
+          {
+            "citation": "Mason IC et al., Light exposure during sleep impairs cardiometabolic function, PNAS 119(12):e2113290119, 2022",
+            "url": "https://www.pnas.org/doi/10.1073/pnas.2113290119",
+            "id": "mason-2022-pnas-light-sleep"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "kind": "episode",
+          "title": "Sleep Toolkit: Tools for Optimizing Sleep & Sleep-Wake Timing",
+          "date": "2022-08-08",
+          "url": "https://www.hubermanlab.com/episode/sleep-toolkit-tools-for-optimizing-sleep-and-sleep-wake-timing",
+          "timestamps": [
+            "01:04:40"
+          ]
+        },
+        {
+          "kind": "newsletter",
+          "title": "Toolkit for Sleep",
+          "date": "2021-09-20",
+          "url": "https://www.hubermanlab.com/newsletter/toolkit-for-sleep",
+          "timestamps": []
+        }
+      ],
+      "safety": [],
+      "if_missed": {
+        "action": "guidance_only",
+        "message": "Hot or bright room. Take the blanket off rather than the protocol.",
+        "source_note": "He prefers removing bedding to cooling devices."
+      },
+      "app": {
+        "title": "Dark and cool",
+        "line": "Mask on, phone away, blanket within reach.",
+        "why": "Light and heat both hold you out of deep sleep.",
+        "done": "Set up"
+      },
+      "tags": [
+        "zero_cost",
+        "environment"
+      ],
+      "conflicts": []
+    },
+    {
+      "id": "sleep.winddown",
+      "name": "Warm shower or bath before bed",
+      "category": "sleep",
+      "optionality": "core",
+      "one_liner": "Ten to twenty minutes of warm water, one to two hours before bed.",
+      "what_it_is": "A warm shower or bath finishing an hour or two before bed, so the body cools afterwards.",
+      "his_claim": "Warm water pulls blood to the skin, and the heat that leaves the body afterwards drops core temperature, which is the signal sleep starts on.",
+      "mechanism": "Passive body heating increases distal skin blood flow; the subsequent core temperature decline speeds sleep onset.",
+      "practice": {
+        "anchor": "sleep",
+        "window_min": [
+          -120,
+          -60
+        ],
+        "duration_min": [
+          10,
+          20
+        ],
+        "frequency": "nightly, or on nights sleep does not come easily",
+        "details": [
+          "Water at 40-42.5C, 10 to 20 minutes, finishing one to two hours before bed.",
+          "Ten minutes is enough: the review's protocols ran as short as that.",
+          "It is the cooling afterwards that matters, not the heat.",
+          "A sauna or hot bath works the same way if one is available."
+        ]
+      },
+      "evidence": {
+        "tier": "plausible",
+        "summary": "A meta-analysis of passive body heating before bed found shorter sleep onset latency and better self-reported sleep quality, with the effect depending on timing: water at 40-42.5C, one to two hours before bed, for as little as 10 minutes. The studies are small and mostly in healthy adults.",
+        "papers": [
+          {
+            "citation": "Haghayegh S et al., Before-bedtime passive body heating by warm shower or bath to improve sleep: a systematic review and meta-analysis, Sleep Medicine Reviews 46:124-135, 2019",
+            "url": "https://pubmed.ncbi.nlm.nih.gov/31102877/",
+            "id": "haghayegh-2019-sleep-med-rev"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "kind": "episode",
+          "title": "Sleep Toolkit: Tools for Optimizing Sleep & Sleep-Wake Timing",
+          "date": "2022-08-08",
+          "url": "https://www.hubermanlab.com/episode/sleep-toolkit-tools-for-optimizing-sleep-and-sleep-wake-timing",
+          "timestamps": [
+            "01:04:40"
+          ]
+        }
+      ],
+      "safety": [],
+      "if_missed": {
+        "action": "guidance_only",
+        "message": "No bath tonight. Keep the room cool and the lights low instead.",
+        "source_note": "Same mechanism, weaker lever."
+      },
+      "app": {
+        "title": "Warm shower",
+        "line": "Warm water now, bed in about an hour.",
+        "why": "The cool-down after it is what makes you sleepy.",
+        "done": "Showered"
+      },
+      "tags": [
+        "zero_cost",
+        "temperature"
+      ],
+      "conflicts": [],
+      "deviation_from_source": {
+        "applies": true,
+        "note": "The 40-42.5C water temperature, the 10-minute minimum and the one-to-two-hour timing come from the Haghayegh review, not from Huberman. He describes a hot bath or sauna before bed without those numbers."
+      }
+    },
+    {
+      "id": "rest.nsdr",
+      "name": "Non-sleep deep rest",
+      "category": "rest",
+      "optionality": "core",
+      "one_liner": "Ten to thirty minutes lying still with a guided script, awake but not doing anything.",
+      "what_it_is": "A guided body-scan style practice done lying down with eyes closed: yoga nidra, a sleep meditation, or one of his own recordings. The aim is the state between awake and asleep, not sleep itself.",
+      "his_claim": "NSDR restores energy and mood without sleep, is the tool he reaches for in the afternoon dip or after a bad night, and helps him fall back asleep when he wakes at 3am.",
+      "mechanism": "Deliberate de-focusing and slow breathing shift autonomic balance toward rest while keeping you awake.",
+      "practice": {
+        "anchor": "wake",
+        "window_min": [
+          360,
+          540
+        ],
+        "duration_min": [
+          10,
+          30
+        ],
+        "frequency": "daily if useful; the default slot is the afternoon dip",
+        "details": [
+          "Lying down, eyes closed, no movement.",
+          "His own 10, 20 and 30-minute recordings are free.",
+          "At night, start it in bed and pick a longer one so the ending does not matter.",
+          "A nap is the alternative: keep it to 20 minutes or less, and skip it if it leaves you groggy."
+        ]
+      },
+      "evidence": {
+        "tier": "plausible",
+        "summary": "No trial has tested NSDR as a named practice. The support is inference: guided relaxation and yoga-nidra style practices improve mood and lower arousal in small studies, and the controlled breathwork trial below is breathwork, not NSDR. The dopamine claim rests on small imaging work rather than on outcome trials.",
+        "papers": [
+          {
+            "citation": "Balban MY et al., Brief structured respiration practices enhance mood and reduce physiological arousal, Cell Reports Medicine, 2023",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9873947/",
+            "note": "a breathwork trial, not NSDR; the closest controlled evidence in the family, and not evidence for NSDR itself",
+            "id": "balban-2023-cell-rep-med",
+            "requires_disclosure": [
+              "author_overlap",
+              "retrospective_registration"
+            ]
+          }
+        ],
+        "disclosures": [
+          {
+            "paper_id": "balban-2023-cell-rep-med",
+            "covers": [
+              "author_overlap",
+              "retrospective_registration"
+            ],
+            "text": "The trial's senior author is Andrew Huberman, whose lab ran it. Participants were recruited mostly from a Stanford undergraduate psychology class. It was not pre-registered and was registered retrospectively (NCT05304000)."
+          }
+        ]
+      },
+      "sources": [
+        {
+          "kind": "page",
+          "title": "Dr. Andrew Huberman's Guide to NSDR",
+          "date": null,
+          "url": "https://www.hubermanlab.com/nsdr",
+          "timestamps": []
+        },
+        {
+          "kind": "episode",
+          "title": "Sleep Toolkit: Tools for Optimizing Sleep & Sleep-Wake Timing",
+          "date": "2022-08-08",
+          "url": "https://www.hubermanlab.com/episode/sleep-toolkit-tools-for-optimizing-sleep-and-sleep-wake-timing",
+          "timestamps": [
+            "00:46:49",
+            "01:20:08"
+          ]
+        },
+        {
+          "kind": "episode",
+          "title": "Focus Toolkit: Tools to Improve Your Focus & Concentration",
+          "date": "2022-09-05",
+          "url": "https://www.hubermanlab.com/episode/focus-toolkit-tools-to-improve-your-focus-and-concentration",
+          "timestamps": [
+            "01:07:40"
+          ]
+        },
+        {
+          "kind": "page",
+          "title": "The Daily Blueprint",
+          "date": null,
+          "url": "https://www.hubermanlab.com/daily-blueprint",
+          "timestamps": []
+        }
+      ],
+      "safety": [
+        "Do not use NSDR while driving or operating anything."
+      ],
+      "if_missed": {
+        "action": "offer_shorter",
+        "message": "Skipped. If the dip hits, take ten minutes rather than the full thirty.",
+        "source_note": "He offers 10, 20 and 30-minute versions; the shortest is the fallback."
+      },
+      "app": {
+        "title": "Deep rest",
+        "line": "Ten minutes, lying down, eyes closed.",
+        "why": "Resets the afternoon without borrowing from tonight.",
+        "done": "Rested"
+      },
+      "tags": [
+        "zero_cost",
+        "recovery"
+      ],
+      "conflicts": []
+    },
+    {
+      "id": "caffeine.delay",
+      "name": "Delay caffeine after waking",
+      "category": "caffeine",
+      "optionality": "core",
+      "one_liner": "Wait 90 to 120 minutes after waking before the first coffee.",
+      "what_it_is": "Holding the first caffeine until 90-120 minutes after waking, after light and movement, so the residual adenosine of the night clears first.",
+      "his_claim": "Caffeine taken immediately on waking blocks the receptors while yesterday's adenosine is still clearing; when the caffeine wears off the adenosine is still there, which is what produces the afternoon crash. Delaying gives a longer, flatter arc of energy.",
+      "mechanism": "Caffeine antagonises adenosine receptors; masking adenosine does not remove it, so timing changes when the rebound lands.",
+      "practice": {
+        "anchor": "wake",
+        "window_min": [
+          90,
+          120
+        ],
+        "duration_min": [
+          0,
+          0
+        ],
+        "frequency": "daily, if you use caffeine",
+        "details": [
+          "If you train first thing, caffeine before training is fine; expect an earlier dip.",
+          "Water first: most people wake mildly dehydrated, which reads as fatigue.",
+          "No caffeine at all is a valid setting, and the app must not push it."
+        ]
+      },
+      "variants": [
+        {
+          "source": "Caffeine episode, 5 Dec 2022",
+          "numbers": "delay 90-120 minutes, stated as a recommendation for everyone",
+          "source_key": "episode-caffeine-2022"
+        },
+        {
+          "source": "Use Caffeine newsletter, 4 Sep 2024",
+          "numbers": "delay only if you get an afternoon crash; otherwise caffeine on waking is fine",
+          "source_key": "newsletter-caffeine-2024"
+        }
+      ],
+      "evidence": {
+        "tier": "thin",
+        "summary": "This is a mechanistic argument, not a tested protocol. No trial compares a 90-120 minute delay against drinking caffeine on waking and measures the afternoon crash. His own published guidance softened between 2022 and 2024 to a conditional: delay if you get the crash. The app should present it as an experiment with an off switch, not a rule.",
+        "papers": []
+      },
+      "sources": [
+        {
+          "kind": "episode",
+          "title": "Using Caffeine to Optimize Mental & Physical Performance",
+          "date": "2022-12-05",
+          "url": "https://www.hubermanlab.com/episode/using-caffeine-to-optimize-mental-and-physical-performance",
+          "timestamps": [
+            "00:53:44",
+            "01:04:46"
+          ]
+        },
+        {
+          "kind": "newsletter",
+          "title": "Use Caffeine for Mental & Physical Performance",
+          "date": "2024-09-04",
+          "url": "https://www.hubermanlab.com/newsletter/use-caffeine-for-mental-physical-performance",
+          "timestamps": []
+        },
+        {
+          "kind": "page",
+          "title": "The Daily Blueprint",
+          "date": null,
+          "url": "https://www.hubermanlab.com/daily-blueprint",
+          "timestamps": []
+        }
+      ],
+      "safety": [
+        "Do not change any prescribed medication or its timing on the strength of this.",
+        "If caffeine gives you anxiety or palpitations, the answer is less or none, not better timing."
+      ],
+      "if_missed": {
+        "action": "guidance_only",
+        "message": "Coffee early. Expect the dip around 2pm and take the walk or the rest instead of a second cup.",
+        "source_note": "His own description of what follows an early caffeine dose."
+      },
+      "app": {
+        "title": "Hold the coffee",
+        "line": "Light and water first. Caffeine at 9:30.",
+        "why": "Flattens the afternoon crash, if you get one.",
+        "done": "Waited"
+      },
+      "tags": [
+        "zero_cost",
+        "experiment"
+      ],
+      "conflicts": [],
+      "conflict_note": "If you train first thing in the morning, caffeine before training is fine; the delay is a preference, not a rule."
+    },
+    {
+      "id": "caffeine.cutoff",
+      "name": "Last caffeine before the cutoff",
+      "category": "caffeine",
+      "optionality": "anchor",
+      "one_liner": "Nothing caffeinated in the ten hours before bed.",
+      "what_it_is": "A daily cut-off for caffeine, set at least eight to ten hours before bedtime, and under 100mg after 4pm in his earlier version.",
+      "his_claim": "Caffeine has a long tail: a quarter of a midday dose can still be active at midnight, and it costs deep sleep even when you fall asleep fine.",
+      "mechanism": "Caffeine's half-life in most people is around five to six hours, with a quarter-life around twelve; adenosine blockade persists into the night.",
+      "practice": {
+        "anchor": "sleep",
+        "window_min": [
+          -600,
+          -480
+        ],
+        "duration_min": [
+          0,
+          0
+        ],
+        "frequency": "daily",
+        "details": [
+          "Set the cut-off from your actual bedtime, not a fixed clock time.",
+          "His earlier version: under 100mg after 4pm, ideally nothing after 2-3pm.",
+          "Decaf and tea still contain some caffeine; count them."
+        ]
+      },
+      "variants": [
+        {
+          "source": "Toolkit for Sleep newsletter, 20 Sep 2021",
+          "numbers": "avoid within 8-10 hours of bedtime; Walker would say 12-14",
+          "source_key": "newsletter-toolkit-for-sleep-2021"
+        },
+        {
+          "source": "Sleep Toolkit episode, 8 Aug 2022",
+          "numbers": "under 100mg after 4pm; ideally last caffeine at 2-3pm",
+          "source_key": "episode-sleep-toolkit-2022"
+        },
+        {
+          "source": "Use Caffeine newsletter, 4 Sep 2024",
+          "numbers": "avoid within 10-12 hours; 8 hours is fine for some",
+          "source_key": "newsletter-caffeine-2024"
+        }
+      ],
+      "evidence": {
+        "tier": "established",
+        "summary": "A controlled study gave 400mg of caffeine at 0, 3 and 6 hours before habitual bedtime: sleep was disrupted at every interval, and worse the closer it came to bed, with effects visible on objective sleep monitoring. The size of the effect varies with dose, tolerance and genetics, which is why his window has moved between 8 and 12 hours.",
+        "papers": [
+          {
+            "citation": "Drake C et al., Caffeine effects on sleep taken 0, 3, or 6 hours before going to bed, Journal of Clinical Sleep Medicine 9(11):1195-1200, 2013",
+            "url": "https://pubmed.ncbi.nlm.nih.gov/24235903/",
+            "id": "drake-2013-jcsm-caffeine"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "kind": "episode",
+          "title": "Using Caffeine to Optimize Mental & Physical Performance",
+          "date": "2022-12-05",
+          "url": "https://www.hubermanlab.com/episode/using-caffeine-to-optimize-mental-and-physical-performance",
+          "timestamps": [
+            "01:27:41",
+            "02:06:04"
+          ]
+        },
+        {
+          "kind": "episode",
+          "title": "Sleep Toolkit: Tools for Optimizing Sleep & Sleep-Wake Timing",
+          "date": "2022-08-08",
+          "url": "https://www.hubermanlab.com/episode/sleep-toolkit-tools-for-optimizing-sleep-and-sleep-wake-timing",
+          "timestamps": [
+            "00:34:58"
+          ]
+        },
+        {
+          "kind": "newsletter",
+          "title": "Toolkit for Sleep",
+          "date": "2021-09-20",
+          "url": "https://www.hubermanlab.com/newsletter/toolkit-for-sleep",
+          "timestamps": []
+        },
+        {
+          "kind": "newsletter",
+          "title": "Use Caffeine for Mental & Physical Performance",
+          "date": "2024-09-04",
+          "url": "https://www.hubermanlab.com/newsletter/use-caffeine-for-mental-physical-performance",
+          "timestamps": []
+        }
+      ],
+      "safety": [
+        "If you take a prescribed stimulant, the cut-off is a conversation with your clinician, not an app setting."
+      ],
+      "if_missed": {
+        "action": "protect_bedtime",
+        "message": "Late coffee. Keep the lights low, keep the wake time, and expect a lighter night.",
+        "source_note": "He treats late caffeine as a cost to sleep architecture rather than a reason to move bedtime later."
+      },
+      "app": {
+        "title": "Caffeine cut-off",
+        "line": "Last one by 1pm for an 11pm bedtime.",
+        "why": "A quarter of it is still working at midnight.",
+        "done": "Cut off"
+      },
+      "tags": [
+        "zero_cost",
+        "sleep"
+      ],
+      "conflicts": [],
+      "deviation_from_source": {
+        "applies": true,
+        "note": "The app computes a cut-off from bedtime at ten hours (eight for people who say eight works). That is a synthesis of three published versions (8-10 hours, 100mg after 4pm, 10-12 hours), not a rule he states in that form."
+      }
+    },
+    {
+      "id": "sleep.alcohol",
+      "name": "Alcohol away from bedtime",
+      "category": "sleep",
+      "optionality": "optional",
+      "one_liner": "If you drink, finish a few hours before bed, and know what it costs.",
+      "what_it_is": "A timing rule for alcohol: not in the last few hours before bed, on the nights sleep matters.",
+      "his_claim": "Alcohol is a sedative that shortens the time to fall asleep and then costs the second half of the night. He names it, alongside most sleep medications, as one of the reliable ways to wake at 3am.",
+      "mechanism": "Alcohol is a sedative that consolidates the first half of the night and then fragments the second half as it clears.",
+      "practice": {
+        "anchor": "sleep",
+        "window_min": [
+          -300,
+          -180
+        ],
+        "duration_min": [
+          0,
+          0
+        ],
+        "frequency": "a rule for the nights before important days, and a default otherwise",
+        "details": [
+          "He says it plainly: drinking messes up sleep, as do most sleep medications.",
+          "The app does not count drinks and does not moralise; it is a timing note, not a lecture.",
+          "If you wake at 3am after drinking, the NSDR entry is the tool for it."
+        ]
+      },
+      "evidence": {
+        "tier": "established",
+        "summary": "A critical review of the human studies found alcohol at all doses shortens sleep onset, consolidates the first half and increases disruption in the second half. The first REM period is delayed at every dose and total REM falls at moderate and high doses; slow-wave sleep in the first half actually increases. The review's methods were disputed in published correspondence, which is why the entry states what was measured rather than a summary judgement.",
+        "papers": [
+          {
+            "citation": "Ebrahim IO, Shapiro CM, Williams AJ, Fenwick PB, Alcohol and sleep I: effects on normal sleep, Alcoholism: Clinical and Experimental Research 37(4):539-549, 2013",
+            "url": "https://pubmed.ncbi.nlm.nih.gov/23347102/",
+            "note": "critical review of human studies; challenged by Pressman et al. in the same journal in 2015, with the authors' reply in the same issue",
+            "id": "ebrahim-2013-alcohol-sleep-i",
+            "requires_disclosure": [
+              "methods_disputed",
+              "published_reply"
+            ],
+            "doi": "10.1111/acer.12006"
+          }
+        ],
+        "disclosures": [
+          {
+            "paper_id": "ebrahim-2013-alcohol-sleep-i",
+            "covers": [
+              "methods_disputed"
+            ],
+            "text": "A critical review, not a meta-analysis, and its methods were challenged in published correspondence: Pressman MR, Grunstein RR, Mahowald MW, Schenck CH, Montplaisir JY, Cramer Bornemann M, Zadra A, Buchanan PR, 'Alcohol and Sleep Review: Flawed Design, Methods, and Statistics Cannot Support Conclusions', Alcoholism: Clinical and Experimental Research 39(5):941-943, 2015, doi:10.1111/acer.12712. The direction of the findings is consistent across the studies it covers."
+          },
+          {
+            "paper_id": "ebrahim-2013-alcohol-sleep-i",
+            "covers": [
+              "published_reply"
+            ],
+            "text": "The review's own authors answered that criticism in the same issue: Ebrahim I, Fenwick P, Williams AJ, Shapiro C, 'Alcohol and Sleep Review: Sound Statistics and Valid Conclusions', Alcoholism: Clinical and Experimental Research 39(5):944-946, 2015, doi:10.1111/acer.12708, defending the review's inclusion criteria and its statistics. Both letters are on the record; a reader should weigh them together rather than take either alone."
+          }
+        ]
+      },
+      "sources": [
+        {
+          "kind": "episode",
+          "title": "Sleep Toolkit: Tools for Optimizing Sleep & Sleep-Wake Timing",
+          "date": "2022-08-08",
+          "url": "https://www.hubermanlab.com/episode/sleep-toolkit-tools-for-optimizing-sleep-and-sleep-wake-timing",
+          "timestamps": [
+            "01:09:40"
+          ]
+        },
+        {
+          "kind": "newsletter",
+          "title": "Toolkit for Sleep",
+          "date": "2021-09-20",
+          "url": "https://www.hubermanlab.com/newsletter/toolkit-for-sleep",
+          "timestamps": []
+        }
+      ],
+      "safety": [
+        "This is a timing note, not substance advice. The app does not count drinks, does not set limits and does not treat abstinence as a protocol.",
+        "Anyone whose drinking worries them, or who is on medication that interacts with alcohol, should talk to a clinician; the app has nothing useful to say about that."
+      ],
+      "if_missed": {
+        "action": "nsdr_if_waking",
+        "message": "Late drinks. If you wake at 3am, use the deep-rest entry rather than lying there.",
+        "source_note": "His own tool for the 3am wake-up."
+      },
+      "app": {
+        "title": "Last drink",
+        "line": "Finish a few hours before bed.",
+        "why": "It fragments the second half of the night.",
+        "done": "Noted"
+      },
+      "tags": [
+        "optional",
+        "substance_timing"
+      ],
+      "conflicts": []
+    },
+    {
+      "id": "food.window",
+      "name": "Stop eating a few hours before bed",
+      "category": "food",
+      "optionality": "core",
+      "one_liner": "Last food two to three hours before sleep, first food when you are actually hungry.",
+      "what_it_is": "A daily eating window that ends two to three hours before bed and starts after the morning has begun. His own version: nothing until about 11am or noon, dinner well before bed.",
+      "his_claim": "When you eat sets a second clock, separate from light: shifting meal times shifts the body's glucose and insulin rhythms. He also says eating late works against sleep; the study he cites for the clock shift did not find a sleep effect, so that part is his inference.",
+      "mechanism": "Food timing entrains peripheral clocks, particularly in liver and muscle, and late meals raise glucose and insulin at the hour they should be falling.",
+      "practice": {
+        "anchor": "sleep",
+        "window_min": [
+          -180,
+          -120
+        ],
+        "duration_min": [
+          0,
+          0
+        ],
+        "frequency": "daily",
+        "details": [
+          "The end of the window matters more than the start.",
+          "He describes an eight-hour feeding window as a common, workable version, not as a requirement.",
+          "Water, and plain coffee or tea, do not break the fast by his rules; anything with calories does.",
+          "If you eat early in the day, it makes you more alert; if you skip breakfast, that is fine too."
+        ]
+      },
+      "evidence": {
+        "tier": "plausible",
+        "summary": "Wehrens 2017: 10 healthy young men, a 13-day protocol, meals shifted by five hours. Peripheral clock markers shifted; the master clock markers, melatonin and cortisol, did not, and the authors report no change in subjective or actigraphic sleep. Time-restricted eating trials show modest weight and metabolic effects, much of it from eating fewer calories. So meal timing entrains peripheral clocks, and the sleep claim is thinner than the clock claim.",
+        "papers": [
+          {
+            "citation": "Wehrens SMT et al., Meal Timing Regulates the Human Circadian System, Current Biology, 2017",
+            "note": "cited in the Sleep Toolkit show notes",
+            "id": "wehrens-2017-current-biology"
+          }
+        ],
+        "claim_tiers": [
+          {
+            "claim": "Meal timing shifts the body's peripheral clocks",
+            "tier": "plausible"
+          },
+          {
+            "claim": "Eating late worsens sleep",
+            "tier": "thin",
+            "note": "Not found in the study this entry cites; it is his inference and needs a different source."
+          }
+        ]
+      },
+      "sources": [
+        {
+          "kind": "episode",
+          "title": "Effects of Fasting & Time Restricted Eating on Fat Loss & Health",
+          "date": "2021-10-11",
+          "url": "https://www.hubermanlab.com/episode/effects-of-fasting-and-time-restricted-eating-on-fat-loss-and-health",
+          "timestamps": [
+            "00:29:45",
+            "00:39:45",
+            "00:41:35"
+          ]
+        },
+        {
+          "kind": "episode",
+          "title": "Sleep Toolkit: Tools for Optimizing Sleep & Sleep-Wake Timing",
+          "date": "2022-08-08",
+          "url": "https://www.hubermanlab.com/episode/sleep-toolkit-tools-for-optimizing-sleep-and-sleep-wake-timing",
+          "timestamps": [
+            "00:40:08"
+          ]
+        }
+      ],
+      "safety": [
+        "Not for anyone who is pregnant, has a history of disordered eating, takes glucose-lowering medication, or is being treated for diabetes without their clinician's agreement.",
+        "This is a timing habit, not a diet, and the app does not count calories."
+      ],
+      "if_missed": {
+        "action": "guidance_only",
+        "message": "Ate late. Keep the wake time and get the morning light; do not skip breakfast to compensate.",
+        "source_note": "Compensating by skipping meals stacks two clock signals in opposite directions."
+      },
+      "app": {
+        "title": "Kitchen closed",
+        "line": "Last food by 9pm for an 11pm bedtime.",
+        "why": "Late meals push the body clock later.",
+        "done": "Closed"
+      },
+      "tags": [
+        "zero_cost",
+        "metabolic"
+      ],
+      "conflicts": []
+    },
+    {
+      "id": "food.post-meal-walk",
+      "name": "Walk after eating",
+      "category": "food",
+      "optionality": "core",
+      "one_liner": "Five to thirty minutes of walking soon after a meal, lunch and dinner first.",
+      "what_it_is": "A short walk starting within fifteen minutes of finishing a meal, ideally the two largest meals of the day.",
+      "his_claim": "Walking after a meal blunts the glucose spike more than walking before it, and doubles as light exposure and optic flow when it is outdoors.",
+      "mechanism": "Contraction of working muscle takes up glucose without insulin, flattening the post-meal rise.",
+      "practice": {
+        "anchor": "meal",
+        "window_min": [
+          0,
+          30
+        ],
+        "duration_min": [
+          5,
+          30
+        ],
+        "frequency": "after the meals that matter; daily is the target",
+        "details": [
+          "Sooner is better: the effect shrinks as the gap between eating and walking grows.",
+          "Outside if there is daylight; the walk then serves two protocols at once.",
+          "Ten minutes is enough to count.",
+          "App guidance, not his: in heat, walk indoors or in shade, or stand for the same time. The glucose effect is smaller and still worth having."
+        ]
+      },
+      "evidence": {
+        "tier": "plausible",
+        "summary": "A meta-analysis of eight randomised crossover trials, 30 interventions and 116 participants found post-meal exercise lowered the post-meal glucose rise compared with pre-meal exercise and with sitting, and that the effect weakened as the delay between eating and moving increased. The direction is consistent and the authors rate the trials high risk of bias, with acute glucose as the outcome, so this is plausible rather than established.",
+        "papers": [
+          {
+            "citation": "Engeroff T et al., After Dinner Rest a While, After Supper Walk a Mile? Systematic review with meta-analysis on the acute postprandial glycemic response to exercise before and after meal ingestion, 2023",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10036272/",
+            "note": "8 crossover RCTs, 30 interventions, 116 participants, authors rate them high risk of bias",
+            "id": "engeroff-2023-postprandial-exercise"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "kind": "episode",
+          "title": "Effects of Fasting & Time Restricted Eating on Fat Loss & Health",
+          "date": "2021-10-11",
+          "url": "https://www.hubermanlab.com/episode/effects-of-fasting-and-time-restricted-eating-on-fat-loss-and-health",
+          "timestamps": [
+            "01:13:20"
+          ]
+        },
+        {
+          "kind": "page",
+          "title": "The Daily Blueprint",
+          "date": null,
+          "url": "https://www.hubermanlab.com/daily-blueprint",
+          "timestamps": []
+        }
+      ],
+      "safety": [
+        "Heat: no walk in direct sun at 35C. Indoor walking or standing is the stand-in, and water first."
+      ],
+      "if_missed": {
+        "action": "offer_short_version",
+        "message": "No walk after lunch. Take five minutes now rather than none.",
+        "source_note": "The effect is graded by delay, not all-or-nothing."
+      },
+      "app": {
+        "title": "Walk it off",
+        "line": "Ten minutes outside after lunch.",
+        "why": "Flattens the glucose spike better than a walk before eating.",
+        "done": "Walked"
+      },
+      "tags": [
+        "zero_cost",
+        "outdoor",
+        "metabolic"
+      ],
+      "conflicts": []
+    },
+    {
+      "id": "move.morning",
+      "name": "Move in the morning",
+      "category": "movement",
+      "optionality": "core",
+      "one_liner": "Get the body warm in the first hour: a walk, skipping, a few minutes of cold water.",
+      "what_it_is": "Any movement in the first 90 minutes after waking that raises core temperature: a walk outside, a light jog, skipping, bodyweight work, or a short cold shower.",
+      "his_claim": "Temperature is a wake signal alongside light. Raising core temperature early, by movement or by cold water that makes the body heat itself, gets you alert faster and helps sleep come at the right hour.",
+      "mechanism": "The circadian temperature rhythm and the cortisol pulse reinforce each other; both are pulled earlier by early heat production and early light.",
+      "practice": {
+        "anchor": "wake",
+        "window_min": [
+          0,
+          90
+        ],
+        "duration_min": [
+          5,
+          30
+        ],
+        "frequency": "daily",
+        "details": [
+          "This is not the workout; it is the wake-up. The training session is a separate protocol.",
+          "Layering works: walk outside and you get light, movement and optic flow at once.",
+          "A cold shower of one to three minutes raises core temperature afterwards by making the body heat itself.",
+          "App guidance, not his: when it is 35C and humid, move indoors or in shade at the coolest hour rather than outside at 7am."
+        ]
+      },
+      "evidence": {
+        "tier": "plausible",
+        "summary": "Morning exercise reliably improves subjective alertness and, in observational and small trial work, is associated with better sleep and stronger circadian timing. The specific claim that it must happen in the first 90 minutes is his framing, not a tested boundary.",
+        "papers": []
+      },
+      "sources": [
+        {
+          "kind": "episode",
+          "title": "Sleep Toolkit: Tools for Optimizing Sleep & Sleep-Wake Timing",
+          "date": "2022-08-08",
+          "url": "https://www.hubermanlab.com/episode/sleep-toolkit-tools-for-optimizing-sleep-and-sleep-wake-timing",
+          "timestamps": [
+            "00:30:46"
+          ]
+        },
+        {
+          "kind": "page",
+          "title": "The Daily Blueprint",
+          "date": null,
+          "url": "https://www.hubermanlab.com/daily-blueprint",
+          "timestamps": []
+        }
+      ],
+      "safety": [
+        "If you feel faint in cold water, get out and sit down; never combine cold water with breath-holding.",
+        "Heat: keep morning movement short and shaded in hot weather; dizziness is a stop signal."
+      ],
+      "if_missed": {
+        "action": "fold_into_commute",
+        "message": "No time. The walk to the office counts if it is outside.",
+        "source_note": "He treats any early movement as serving the same purpose."
+      },
+      "app": {
+        "title": "Move early",
+        "line": "Ten minutes outside before you sit down.",
+        "why": "Warms you up faster than coffee does.",
+        "done": "Moved"
+      },
+      "tags": [
+        "zero_cost",
+        "outdoor",
+        "circadian"
+      ],
+      "conflicts": []
+    },
+    {
+      "id": "cold.exposure",
+      "name": "Deliberate cold exposure",
+      "category": "temperature",
+      "optionality": "optional",
+      "one_liner": "About eleven minutes of uncomfortable cold, spread across the week.",
+      "what_it_is": "Cold water immersion or a cold shower, in two to four sessions a week of one to five minutes each, adding up to roughly eleven minutes a week. Uncomfortably cold but safe to stay in.",
+      "his_claim": "Cold raises epinephrine and, for a sustained period afterwards, dopamine, which lifts mood, energy and focus. Repeated deliberate exposure also trains the ability to stay calm under a stressor.",
+      "mechanism": "Cold shock raises norepinephrine and dopamine; the sustained dopamine rise is what he credits for the mood and focus effect.",
+      "practice": {
+        "anchor": "wake",
+        "window_min": [
+          30,
+          300
+        ],
+        "duration_min": [
+          1,
+          5
+        ],
+        "frequency": "2-4 sessions a week, about 11 minutes total per week",
+        "details": [
+          "Early in the day, not close to bedtime: it heats you up afterwards.",
+          "End on cold and let the body reheat itself if you want the metabolic effect.",
+          "Move your limbs in the water to break the insulating layer.",
+          "Cold showers count, and are the accessible version.",
+          "The four-hour rule and the six-to-eight-hour wait are his practical numbers, not the study's: Roberts 2015 immersed people straight after training."
+        ]
+      },
+      "evidence": {
+        "tier": "plausible",
+        "summary": "Cold water reliably raises norepinephrine and produces a prolonged dopamine increase in small human studies, and it improves subjective energy and mood. The metabolic and fat-loss claims are much weaker than they sound, and the effect on strength gains is negative if it follows resistance training.",
+        "papers": [
+          {
+            "citation": "Impact of Cold-Water Immersion Compared with Passive Recovery Following a Single Bout of Strenuous Exercise, systematic review with meta-analysis, Sports Medicine",
+            "note": "listed in the cold exposure show notes",
+            "id": "cold-water-immersion-recovery-2022"
+          },
+          {
+            "citation": "Roberts LA et al., Post-exercise cold water immersion attenuates acute anabolic signalling and long-term adaptations in muscle to strength training, Journal of Physiology, 2015",
+            "url": "https://pubmed.ncbi.nlm.nih.gov/26174323/",
+            "note": "immersed participants immediately after each session; the four-hour and six-to-eight-hour boundaries are Huberman's practical guidance, not the study's protocol",
+            "id": "roberts-2015-jphys-cold-water"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "kind": "episode",
+          "title": "Using Deliberate Cold Exposure for Health and Performance",
+          "date": "2022-04-04",
+          "url": "https://www.hubermanlab.com/episode/using-deliberate-cold-exposure-for-health-and-performance",
+          "timestamps": [
+            "00:38:27",
+            "00:57:51",
+            "01:00:22",
+            "01:29:14",
+            "02:07:50"
+          ]
+        },
+        {
+          "kind": "newsletter",
+          "title": "The Science & Use of Cold Exposure for Health & Performance",
+          "date": "2022-05-01",
+          "url": "https://www.hubermanlab.com/newsletter/the-science-and-use-of-cold-exposure-for-health-and-performance",
+          "timestamps": []
+        }
+      ],
+      "safety": [
+        "Never hyperventilate before or during cold water immersion. Cold shock and shallow-water blackout kill people.",
+        "Never alone in open water, never in water you could not get out of.",
+        "Skip it or get medical clearance with a heart condition, uncontrolled blood pressure, or during pregnancy.",
+        "Do not do cold immersion within four hours after resistance training if you want the strength and muscle gains; wait six to eight hours, or do it before."
+      ],
+      "if_missed": {
+        "action": "guidance_only",
+        "message": "Missed a session. The weekly total is what matters, not the day.",
+        "source_note": "His protocol is stated as a weekly total rather than a daily requirement."
+      },
+      "app": {
+        "title": "Cold",
+        "line": "Two to three minutes, end on cold.",
+        "why": "Lifts mood and focus for hours afterwards.",
+        "done": "Cold done"
+      },
+      "tags": [
+        "optional",
+        "temperature",
+        "requires_water"
+      ],
+      "conflicts": [],
+      "conflict_note": "Do not follow a resistance session within four hours; wait six to eight hours, or do the cold first."
+    },
+    {
+      "id": "train.timing",
+      "name": "Train at a time you can keep",
+      "category": "movement",
+      "optionality": "core",
+      "one_liner": "Pick a training window and hold it; keep hard sessions a few hours away from bed.",
+      "what_it_is": "A consistent daily training window, chosen from the windows his sources point at (soon after waking, about three hours after, or about eleven hours after), and not so close to bedtime that sleep suffers.",
+      "his_claim": "Training timing is individual, but the same time each day reinforces the clock, and hard late training keeps some people awake. He does not lift at night for that reason; cardio does not affect him the same way.",
+      "mechanism": "Exercise raises core temperature and catecholamines, both alerting, and provides a clock signal of its own.",
+      "practice": {
+        "anchor": "wake",
+        "window_min": [
+          0,
+          660
+        ],
+        "duration_min": [
+          0,
+          0
+        ],
+        "frequency": "whatever the training programme says; this protocol governs when, not what",
+        "details": [
+          "Preferred windows in his sources: within 30 minutes of waking, about three hours after, or about eleven hours after.",
+          "Fasted or fed is personal; he trains fasted before noon, but says the session matters more than the state.",
+          "If late training wrecks your sleep, move it earlier rather than fighting it."
+        ]
+      },
+      "evidence": {
+        "tier": "thin",
+        "summary": "Studies of exercise timing find small effects on performance and on sleep, with evening exercise often fine and sometimes better for performance, and individual variation large. His window list comes from strength and grip-strength work rather than from outcomes most people care about. The defensible advice is consistency plus a personal check on sleep.",
+        "papers": []
+      },
+      "sources": [
+        {
+          "kind": "episode",
+          "title": "Sleep Toolkit: Tools for Optimizing Sleep & Sleep-Wake Timing",
+          "date": "2022-08-08",
+          "url": "https://www.hubermanlab.com/episode/sleep-toolkit-tools-for-optimizing-sleep-and-sleep-wake-timing",
+          "timestamps": [
+            "00:30:46"
+          ]
+        },
+        {
+          "kind": "episode",
+          "title": "Fitness Toolkit: Protocol & Tools to Optimize Physical Health",
+          "date": "2022-10-17",
+          "url": "https://www.hubermanlab.com/episode/fitness-toolkit-protocol-and-tools-to-optimize-physical-health",
+          "timestamps": [
+            "01:27:30",
+            "01:40:04"
+          ]
+        },
+        {
+          "kind": "newsletter",
+          "title": "Foundational Fitness Protocol",
+          "date": "2022-11-02",
+          "url": "https://www.hubermanlab.com/newsletter/foundational-fitness-protocol",
+          "timestamps": []
+        },
+        {
+          "kind": "page",
+          "title": "When is the best time to exercise in the day? (Ask Huberman Lab)",
+          "date": null,
+          "url": "https://ai.hubermanlab.com/s/FK9fF88c",
+          "timestamps": []
+        }
+      ],
+      "safety": [],
+      "if_missed": {
+        "action": "double_up_later_in_week",
+        "message": "Missed the session. Move it later in the week rather than stacking two hard days.",
+        "source_note": "His fitness newsletter says a missed day can be doubled up later, with spacing kept for recovery."
+      },
+      "app": {
+        "title": "Training window",
+        "line": "Same slot as yesterday, if you can.",
+        "why": "A fixed slot is one more clock signal.",
+        "done": "Trained"
+      },
+      "tags": [
+        "movement",
+        "coordination_with_training_engine"
+      ],
+      "conflicts": []
+    },
+    {
+      "id": "focus.block",
+      "name": "One ninety-minute focus block",
+      "category": "focus",
+      "optionality": "core",
+      "one_liner": "Ninety minutes on one thing, timer running, then a real break.",
+      "what_it_is": "A single block of about 90 minutes of hard mental work with a timer, the first five to ten minutes allowed as warm-up, followed by a deliberate break rather than drifting into the next thing.",
+      "his_claim": "Attention runs in roughly 90-minute cycles. A block that respects the cycle, with a warm-up and a genuine defocus afterwards, produces more good work than a longer, unbounded session.",
+      "mechanism": "He attributes the block length to ultradian rhythms in arousal, and the benefit to the warm-up and the refocusing that happens after attention drifts.",
+      "practice": {
+        "anchor": "wake",
+        "window_min": [
+          60,
+          300
+        ],
+        "duration_min": [
+          90,
+          90
+        ],
+        "frequency": "one to two blocks a day, the first in the 1-4 hours after waking",
+        "details": [
+          "Phone out of reach, one tab, one task.",
+          "Expect attention to drift; returning to the task is the training, not a failure.",
+          "After the block, do something that genuinely defocuses: walk, eyes on the horizon, NSDR.",
+          "If the timer ends mid-thought, finish the thought and stop."
+        ]
+      },
+      "evidence": {
+        "tier": "thin",
+        "summary": "The 90-minute ultradian claim is a weak extrapolation from sleep-cycle and arousal research; there is no strong evidence that a 90-minute block beats a 50-minute one. What is supported is that time-boxed focus with breaks and a warm-up helps people start and sustain attention. Treat the block length as a workable default, not a biological law.",
+        "papers": []
+      },
+      "sources": [
+        {
+          "kind": "episode",
+          "title": "Focus Toolkit: Tools to Improve Your Focus & Concentration",
+          "date": "2022-09-05",
+          "url": "https://www.hubermanlab.com/episode/focus-toolkit-tools-to-improve-your-focus-and-concentration",
+          "timestamps": [
+            "00:22:55",
+            "00:26:14",
+            "00:31:22"
+          ]
+        },
+        {
+          "kind": "page",
+          "title": "The Daily Blueprint",
+          "date": null,
+          "url": "https://www.hubermanlab.com/daily-blueprint",
+          "timestamps": []
+        }
+      ],
+      "safety": [],
+      "if_missed": {
+        "action": "offer_short_block",
+        "message": "No block today. Take twenty-five minutes on the one thing that matters.",
+        "source_note": "He says the block does not have to be the full 90 minutes."
+      },
+      "app": {
+        "title": "Focus block",
+        "line": "90 minutes, one thing, timer on.",
+        "why": "Your best work happens in the first block.",
+        "done": "Block done"
+      },
+      "tags": [
+        "zero_cost",
+        "work"
+      ],
+      "conflicts": []
+    },
+    {
+      "id": "focus.noise",
+      "name": "Sound for focus",
+      "category": "focus",
+      "optionality": "optional",
+      "one_liner": "Silence first; white noise or 40Hz binaural beats when focus will not come.",
+      "what_it_is": "Using sound deliberately to enter focused work: silence as the default, white or brown noise to mask a noisy room, 40Hz binaural beats when starting is the hard part.",
+      "his_claim": "Binaural beats around 40Hz and white noise can both help shift into a focused state, mainly by easing the transition into work. Otherwise, silence is best.",
+      "mechanism": "He treats it as a state-transition aid rather than as a cognitive enhancer.",
+      "practice": {
+        "anchor": "free",
+        "window_min": [
+          0,
+          0
+        ],
+        "duration_min": [
+          0,
+          0
+        ],
+        "frequency": "as needed, at the start of a focus block",
+        "details": [
+          "Headphones for binaural beats; they need separate signals per ear.",
+          "Ten to fifteen minutes at the start is the usual use, not the whole block.",
+          "If the room is quiet, no sound is the better default."
+        ]
+      },
+      "evidence": {
+        "tier": "thin",
+        "summary": "Studies of binaural beats and white noise on cognition are small and inconsistent, with effects mostly on subjective focus and on masking distraction. 40Hz is the frequency he cites for memory and reaction-time work; it is not an established enhancer.",
+        "papers": []
+      },
+      "sources": [
+        {
+          "kind": "episode",
+          "title": "Focus Toolkit: Tools to Improve Your Focus & Concentration",
+          "date": "2022-09-05",
+          "url": "https://www.hubermanlab.com/episode/focus-toolkit-tools-to-improve-your-focus-and-concentration",
+          "timestamps": [
+            "00:18:11",
+            "00:20:54"
+          ]
+        },
+        {
+          "kind": "page",
+          "title": "The Daily Blueprint",
+          "date": null,
+          "url": "https://www.hubermanlab.com/daily-blueprint",
+          "timestamps": []
+        }
+      ],
+      "safety": [
+        "Keep the volume low enough to hear a fire alarm."
+      ],
+      "if_missed": {
+        "action": "none",
+        "message": "",
+        "source_note": "Aid, not a task."
+      },
+      "app": {
+        "title": "Sound",
+        "line": "Headphones, 40Hz, ten minutes to start.",
+        "why": "Helps you drop into the block.",
+        "done": "Noted"
+      },
+      "tags": [
+        "zero_cost",
+        "optional",
+        "work"
+      ],
+      "conflicts": []
+    },
+    {
+      "id": "focus.visual",
+      "name": "Aim your eyes at the work",
+      "category": "focus",
+      "optionality": "optional",
+      "one_liner": "Screen at eye level or above, narrow gaze on the task, wide gaze on the break.",
+      "what_it_is": "Two visual habits during focused work: keeping the screen at eye level or higher, and pointing the eyes at a narrow target while working, then letting them go wide and distant on the break.",
+      "his_claim": "Where the eyes go, attention follows. A raised, narrow gaze supports focus; a wide, panoramic gaze relaxes the system and is how you take a real break.",
+      "mechanism": "Visual focus and arousal are coupled through brainstem and autonomic circuits.",
+      "practice": {
+        "anchor": "free",
+        "window_min": [
+          0,
+          0
+        ],
+        "duration_min": [
+          0,
+          0
+        ],
+        "frequency": "during work, and on breaks",
+        "details": [
+          "Laptop stand or a stack of books; the camera should be at eye level.",
+          "On the break, look at something far away and let the gaze widen rather than scrolling.",
+          "Walking outside gives the wide gaze for free."
+        ]
+      },
+      "evidence": {
+        "tier": "thin",
+        "summary": "The coupling between visual gaze and arousal is real physiology, and panoramic vision as a calming tool is used clinically. Evidence that screen height changes work output is essentially absent. This is a low-cost habit worth having, not an established intervention.",
+        "papers": []
+      },
+      "sources": [
+        {
+          "kind": "episode",
+          "title": "Focus Toolkit: Tools to Improve Your Focus & Concentration",
+          "date": "2022-09-05",
+          "url": "https://www.hubermanlab.com/episode/focus-toolkit-tools-to-improve-your-focus-and-concentration",
+          "timestamps": [
+            "01:16:46",
+            "01:20:42"
+          ]
+        },
+        {
+          "kind": "episode",
+          "title": "Tools for Managing Stress & Anxiety",
+          "date": "2021-03-08",
+          "url": "https://www.hubermanlab.com/episode/tools-for-managing-stress-and-anxiety",
+          "timestamps": [
+            "00:59:50"
+          ]
+        },
+        {
+          "kind": "page",
+          "title": "The Daily Blueprint",
+          "date": null,
+          "url": "https://www.hubermanlab.com/daily-blueprint",
+          "timestamps": []
+        }
+      ],
+      "safety": [],
+      "if_missed": {
+        "action": "none",
+        "message": "",
+        "source_note": "A habit, not a task; nothing to miss."
+      },
+      "app": {
+        "title": "Eyes on it",
+        "line": "Screen up. Gaze narrow. Break wide.",
+        "why": "Attention follows the eyes.",
+        "done": "Noted"
+      },
+      "tags": [
+        "zero_cost",
+        "work",
+        "optional"
+      ],
+      "conflicts": []
+    },
+    {
+      "id": "breath.sigh",
+      "name": "Physiological sigh",
+      "category": "breathing",
+      "optionality": "anchor",
+      "one_liner": "Two inhales through the nose, one long exhale through the mouth. One to three times.",
+      "what_it_is": "A double inhale through the nose followed by a full exhale through the mouth, done once to three times, used in the moment you need to come down.",
+      "his_claim": "This is the fastest real-time way to lower arousal he knows of, because the long exhale slows heart rate and the second inhale reinflates collapsed air sacs.",
+      "mechanism": "Extended exhale increases vagal tone and slows heart rate; the double inhale reopens alveoli that collapse under stress.",
+      "practice": {
+        "anchor": "free",
+        "window_min": [
+          0,
+          0
+        ],
+        "duration_min": [
+          1,
+          1
+        ],
+        "frequency": "as needed, any time of day",
+        "details": [
+          "Inhale through the nose, then a second short inhale on top, then exhale all the way out through the mouth.",
+          "One to three is enough for a reset; five minutes of it daily is the practice version.",
+          "Works before a hard conversation, in traffic, or when sleep will not come."
+        ]
+      },
+      "evidence": {
+        "tier": "plausible",
+        "summary": "The physiology of the extended exhale is well understood: a longer exhale slows heart rate through vagal tone, and the double inhale reopens air sacs that collapse under stress. No trial has tested one-off physiological sighs as an acute intervention, so the 'fastest way to calm down' framing is his, not a measured result. The daily five-minute practice has its own trial and its own entry.",
+        "papers": []
+      },
+      "sources": [
+        {
+          "kind": "episode",
+          "title": "Tools for Managing Stress & Anxiety",
+          "date": "2021-03-08",
+          "url": "https://www.hubermanlab.com/episode/tools-for-managing-stress-and-anxiety",
+          "timestamps": [
+            "00:36:50"
+          ]
+        },
+        {
+          "kind": "newsletter",
+          "title": "Breathwork Protocols for Health, Focus & Stress",
+          "date": "2023-10-06",
+          "url": "https://www.hubermanlab.com/newsletter/breathwork-protocols-for-health-focus-stress",
+          "timestamps": []
+        }
+      ],
+      "safety": [],
+      "if_missed": {
+        "action": "none",
+        "message": "",
+        "source_note": "Real-time tool; nothing to schedule."
+      },
+      "app": {
+        "title": "One sigh",
+        "line": "Double inhale, long exhale, three times.",
+        "why": "The fastest way down from stress.",
+        "done": "Sighed"
+      },
+      "tags": [
+        "zero_cost",
+        "real_time"
+      ],
+      "conflicts": []
+    },
+    {
+      "id": "breath.cyclic-sighing",
+      "name": "Five minutes of cyclic sighing",
+      "category": "breathing",
+      "optionality": "core",
+      "one_liner": "Five minutes of slow breathing with long exhales, once a day.",
+      "what_it_is": "A daily five-minute practice of repeated physiological sighs: double inhale, long full exhale, continuously.",
+      "his_claim": "Five minutes a day of cyclic sighing improves mood and lowers breathing rate more than five minutes of mindfulness meditation. He also credits it with better sleep and a lower resting heart rate, which the trial did not measure.",
+      "mechanism": "Repeated extended exhales shift autonomic balance toward parasympathetic tone.",
+      "practice": {
+        "anchor": "free",
+        "window_min": [
+          0,
+          0
+        ],
+        "duration_min": [
+          5,
+          5
+        ],
+        "frequency": "daily",
+        "details": [
+          "Sitting or lying down, eyes closed if you like.",
+          "Slow enough that the exhale is at least as long as the inhale.",
+          "Best placed in the evening wind-down or after work."
+        ]
+      },
+      "evidence": {
+        "tier": "plausible",
+        "summary": "One randomised controlled trial, remote, about 110 people, one month: five minutes daily of cyclic sighing improved positive affect and lowered respiratory rate more than mindfulness meditation, with smaller effects on heart rate. There was no significant difference in negative affect or anxiety, and sleep was not measured. One trial, self-reported mood as the main outcome, so plausible rather than established.",
+        "papers": [
+          {
+            "citation": "Balban MY et al., Brief structured respiration practices enhance mood and reduce physiological arousal, Cell Reports Medicine, 2023",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9873947/",
+            "id": "balban-2023-cell-rep-med",
+            "requires_disclosure": [
+              "author_overlap",
+              "retrospective_registration"
+            ]
+          }
+        ],
+        "disclosures": [
+          {
+            "paper_id": "balban-2023-cell-rep-med",
+            "covers": [
+              "author_overlap",
+              "retrospective_registration"
+            ],
+            "text": "The trial's senior author is Andrew Huberman, whose lab ran it. Participants were recruited mostly from a Stanford undergraduate psychology class. It was not pre-registered and was registered retrospectively (NCT05304000)."
+          }
+        ]
+      },
+      "sources": [
+        {
+          "kind": "newsletter",
+          "title": "Breathwork Protocols for Health, Focus & Stress",
+          "date": "2023-10-06",
+          "url": "https://www.hubermanlab.com/newsletter/breathwork-protocols-for-health-focus-stress",
+          "timestamps": []
+        },
+        {
+          "kind": "page",
+          "title": "The Daily Blueprint",
+          "date": null,
+          "url": "https://www.hubermanlab.com/daily-blueprint",
+          "timestamps": []
+        }
+      ],
+      "safety": [],
+      "if_missed": {
+        "action": "offer_two_minutes",
+        "message": "Skipped. Two minutes still counts today.",
+        "source_note": "The trial used five minutes; shorter is untested but not harmful."
+      },
+      "app": {
+        "title": "Five minutes of breath",
+        "line": "Long exhales, five minutes, once.",
+        "why": "Lowers the stress floor, not just the spike.",
+        "done": "Breathed"
+      },
+      "tags": [
+        "zero_cost",
+        "evening"
+      ],
+      "conflicts": []
+    },
+    {
+      "id": "breath.box",
+      "name": "Box breathing for CO2 tolerance",
+      "category": "breathing",
+      "optionality": "optional",
+      "one_liner": "Two to three minutes of equal-count breathing, once or twice a week.",
+      "what_it_is": "Equal-duration inhale, hold, exhale, hold, for two to three minutes, once or twice a week, with the count set from a carbon-dioxide tolerance test.",
+      "his_claim": "Most people over-breathe at rest; training the diaphragm with box breathing raises CO2 tolerance, which reduces over-breathing, anxiety and breathlessness in exercise.",
+      "mechanism": "CO2 tolerance and diaphragmatic control change the ventilatory response to rising CO2.",
+      "practice": {
+        "anchor": "free",
+        "window_min": [
+          0,
+          0
+        ],
+        "duration_min": [
+          2,
+          3
+        ],
+        "frequency": "1-2 times a week",
+        "details": [
+          "The CO2 tolerance test: normal breaths, full inhale, then time the slowest possible full exhale.",
+          "Set the box count from that number; the newsletter carries a table for it.",
+          "Retest after a week or two."
+        ]
+      },
+      "evidence": {
+        "tier": "thin",
+        "summary": "Slow breathing at about six breaths a minute does improve measures of autonomic balance, and breath-hold tolerance is used in performance practice. The specific claim that box breathing raises CO2 tolerance and thereby reduces anxiety rests on a small literature and on Brian Mackenzie's protocol rather than on trials of the outcome.",
+        "papers": []
+      },
+      "sources": [
+        {
+          "kind": "newsletter",
+          "title": "Breathwork Protocols for Health, Focus & Stress",
+          "date": "2023-10-06",
+          "url": "https://www.hubermanlab.com/newsletter/breathwork-protocols-for-health-focus-stress",
+          "timestamps": []
+        }
+      ],
+      "safety": [
+        "Stop if you feel dizzy. Never do breath-holds in or near water."
+      ],
+      "if_missed": {
+        "action": "none",
+        "message": "",
+        "source_note": "Weekly practice; nothing to miss on a given day."
+      },
+      "app": {
+        "title": "Box breathing",
+        "line": "Three minutes, even counts.",
+        "why": "Trains the diaphragm and CO2 tolerance.",
+        "done": "Practised"
+      },
+      "tags": [
+        "zero_cost",
+        "optional",
+        "weekly"
+      ],
+      "conflicts": []
+    },
+    {
+      "id": "stress.panoramic",
+      "name": "Widen your gaze",
+      "category": "stress",
+      "optionality": "optional",
+      "one_liner": "Stop looking at the problem and let your eyes go wide and far for a minute.",
+      "what_it_is": "Deliberately softening the eyes to take in the whole field of view rather than one point, held for a minute or two, especially outdoors while walking.",
+      "his_claim": "Narrow focus on a threat keeps the body agitated; widening the gaze and moving forward quiets the amygdala and lowers stress.",
+      "mechanism": "Optic flow and peripheral vision reduce sympathetic drive via brainstem pathways.",
+      "practice": {
+        "anchor": "free",
+        "window_min": [
+          0,
+          0
+        ],
+        "duration_min": [
+          1,
+          5
+        ],
+        "frequency": "as needed",
+        "details": [
+          "Walking outside is the easiest version: the world moves past you and the gaze widens on its own.",
+          "Use it when a screen has had you narrowed for hours."
+        ]
+      },
+      "evidence": {
+        "tier": "thin",
+        "summary": "Optic flow reducing amygdala activity is reported in human imaging work and is a reasonable mechanism, but the evidence for it as a stress intervention is indirect. Cheap and harmless, so worth keeping as an option rather than a scheduled task.",
+        "papers": []
+      },
+      "sources": [
+        {
+          "kind": "episode",
+          "title": "Tools for Managing Stress & Anxiety",
+          "date": "2021-03-08",
+          "url": "https://www.hubermanlab.com/episode/tools-for-managing-stress-and-anxiety",
+          "timestamps": [
+            "00:59:50"
+          ]
+        },
+        {
+          "kind": "page",
+          "title": "The Daily Blueprint",
+          "date": null,
+          "url": "https://www.hubermanlab.com/daily-blueprint",
+          "timestamps": []
+        }
+      ],
+      "safety": [],
+      "if_missed": {
+        "action": "none",
+        "message": "",
+        "source_note": "Real-time tool."
+      },
+      "app": {
+        "title": "Wide gaze",
+        "line": "Eyes soft, look far, walk a minute.",
+        "why": "Turns down the alarm without effort.",
+        "done": "Done"
+      },
+      "tags": [
+        "zero_cost",
+        "real_time",
+        "optional"
+      ],
+      "conflicts": []
+    },
+    {
+      "id": "supplements.sleep",
+      "name": "Sleep supplements (his practice)",
+      "category": "substances",
+      "optionality": "reference_only",
+      "one_liner": "What he takes before bed. Not a recommendation, and the app never prompts it.",
+      "what_it_is": "Huberman describes a set of supplements he takes before bed, with amounts, in several episodes and newsletters. This entry records that he says it. It does not reproduce the amounts and the app must not schedule, prompt or recommend it.",
+      "his_claim": "He says these help him sleep and that he would start with one or none and add slowly. He also says some people need none of them, and flags specific reasons not to take particular ones.",
+      "mechanism": "Varies by compound; the app makes no mechanism claim.",
+      "practice": {
+        "anchor": null,
+        "window_min": null,
+        "duration_min": [
+          0,
+          0
+        ],
+        "frequency": "never scheduled",
+        "details": [
+          "Reference only. Reachable from the library, never shown on the daily screen.",
+          "No amounts are stored, by design.",
+          "Supplements are not regulated like medicines for purity or dose accuracy, and they interact with prescriptions."
+        ],
+        "scheduled": false
+      },
+      "evidence": {
+        "tier": "opinion",
+        "summary": "This is his personal regimen, described as such. Individual compounds have their own literatures of varying quality, but the regimen as a whole has not been tested, and none of it is medical advice.",
+        "papers": []
+      },
+      "sources": [
+        {
+          "kind": "episode",
+          "title": "Sleep Toolkit: Tools for Optimizing Sleep & Sleep-Wake Timing",
+          "date": "2022-08-08",
+          "url": "https://www.hubermanlab.com/episode/sleep-toolkit-tools-for-optimizing-sleep-and-sleep-wake-timing",
+          "timestamps": [
+            "01:11:45",
+            "01:16:34"
+          ]
+        },
+        {
+          "kind": "newsletter",
+          "title": "Toolkit for Sleep",
+          "date": "2021-09-20",
+          "url": "https://www.hubermanlab.com/newsletter/toolkit-for-sleep",
+          "timestamps": []
+        }
+      ],
+      "safety": [
+        "Not advice. Anyone considering a supplement should check it against their prescriptions and conditions with a clinician or pharmacist.",
+        "The app does not store doses, does not prompt, and does not personalise this entry."
+      ],
+      "if_missed": {
+        "action": "none",
+        "message": "",
+        "source_note": "Never scheduled."
+      },
+      "app": {
+        "title": "Sleep supplements",
+        "line": "His practice, recorded for reference.",
+        "why": "Shown only if you open it.",
+        "done": ""
+      },
+      "tags": [
+        "reference_only",
+        "not_advice"
+      ],
+      "conflicts": []
+    }
+  ],
+  "day": {
+    "design_note": "A day is assembled from wake time and bedtime, not from the clock. Every slot is an offset from one of those two anchors, so the same template works for a 6am riser and a 9am one. The template follows the three phases Huberman uses in his own Daily Blueprint.",
+    "phases": [
+      {
+        "id": "phase.wake",
+        "name": "Wake window",
+        "from_min": 0,
+        "to_min": 60,
+        "anchor": "wake",
+        "intent": "Set the clock and get alert.",
+        "slots": [
+          {
+            "protocol_id": "sleep.consistency",
+            "role": "anchor",
+            "order": 1
+          },
+          {
+            "protocol_id": "light.morning",
+            "role": "anchor",
+            "order": 2
+          },
+          {
+            "protocol_id": "move.morning",
+            "role": "core",
+            "order": 3
+          },
+          {
+            "protocol_id": "caffeine.delay",
+            "role": "core",
+            "order": 4
+          }
+        ]
+      },
+      {
+        "id": "phase.morning",
+        "name": "First block",
+        "from_min": 60,
+        "to_min": 240,
+        "anchor": "wake",
+        "intent": "The best hours for hard mental work.",
+        "slots": [
+          {
+            "protocol_id": "focus.block",
+            "role": "core",
+            "order": 1
+          },
+          {
+            "protocol_id": "focus.visual",
+            "role": "optional",
+            "order": 2
+          }
+        ]
+      },
+      {
+        "id": "phase.midday",
+        "name": "Middle of the day",
+        "from_min": 240,
+        "to_min": 480,
+        "anchor": "wake",
+        "intent": "Fuel, move, take the dip deliberately, and close the caffeine window.",
+        "slots": [
+          {
+            "protocol_id": "caffeine.cutoff",
+            "role": "anchor",
+            "order": 0
+          },
+          {
+            "protocol_id": "food.post-meal-walk",
+            "role": "core",
+            "order": 1
+          },
+          {
+            "protocol_id": "rest.nsdr",
+            "role": "core",
+            "order": 2
+          }
+        ]
+      },
+      {
+        "id": "phase.afternoon",
+        "name": "Late afternoon",
+        "from_min": 480,
+        "to_min": 720,
+        "anchor": "wake",
+        "intent": "Second light anchor, before sunset.",
+        "slots": [
+          {
+            "protocol_id": "light.afternoon",
+            "role": "core",
+            "order": 1
+          },
+          {
+            "protocol_id": "food.post-meal-walk",
+            "role": "core",
+            "order": 2
+          }
+        ]
+      },
+      {
+        "id": "phase.evening",
+        "name": "Evening",
+        "from_min": -300,
+        "to_min": -60,
+        "anchor": "sleep",
+        "intent": "Bring the day down without killing it.",
+        "slots": [
+          {
+            "protocol_id": "light.evening-dim",
+            "role": "anchor",
+            "order": 1
+          },
+          {
+            "protocol_id": "food.window",
+            "role": "anchor",
+            "order": 2
+          },
+          {
+            "protocol_id": "breath.cyclic-sighing",
+            "role": "core",
+            "order": 3
+          },
+          {
+            "protocol_id": "sleep.winddown",
+            "role": "core",
+            "order": 4
+          }
+        ]
+      },
+      {
+        "id": "phase.bed",
+        "name": "Bed",
+        "from_min": -60,
+        "to_min": 0,
+        "anchor": "sleep",
+        "intent": "Dark, cool, and nothing else.",
+        "slots": [
+          {
+            "protocol_id": "sleep.environment",
+            "role": "anchor",
+            "order": 1
+          }
+        ]
+      }
+    ],
+    "anytime": [
+      {
+        "protocol_id": "breath.sigh",
+        "label": "Right now",
+        "when": "stress, anger, or a racing mind"
+      },
+      {
+        "protocol_id": "stress.panoramic",
+        "label": "Right now",
+        "when": "screen fatigue or a stuck head"
+      },
+      {
+        "protocol_id": "cold.exposure",
+        "label": "If it is a cold day",
+        "when": "scheduled by the week, not the day"
+      },
+      {
+        "protocol_id": "breath.box",
+        "label": "Weekly practice",
+        "when": "one or two days a week"
+      },
+      {
+        "protocol_id": "train.timing",
+        "label": "Training",
+        "when": "owned by the training plan; this only fixes the window"
+      },
+      {
+        "protocol_id": "focus.noise",
+        "label": "Sound",
+        "when": "when starting the block is the hard part"
+      },
+      {
+        "protocol_id": "sleep.alcohol",
+        "label": "Last drink",
+        "when": "nights before a day that matters"
+      }
+    ],
+    "minimal_day": {
+      "protocols": [
+        "light.morning",
+        "caffeine.cutoff",
+        "light.evening-dim"
+      ],
+      "why": "Light in the morning, caffeine out of the evening, lights down at night. On a day where nothing else happens, these three still move sleep.",
+      "source_note": "Chosen from his own framing of light and caffeine as the two levers that carry the most."
+    },
+    "cadence_notes": [
+      "At most three prompts a day: one for the morning anchor, one for the current slot, one for the evening dim. No prompt after the evening dim.",
+      "The template never asks for two things at once. If two slots overlap, the earlier one wins and the other slides or drops.",
+      "Anything with optionality 'optional' is offered at most twice a week, and never on a day that already has a missed anchor."
+    ]
+  },
+  "adaptation_rules": [
+    {
+      "id": "missed_morning_light",
+      "when": "light.morning not done by wake + 120 minutes",
+      "do": "Offer afternoon light earlier today, at the next outdoor or shaded opportunity. Tomorrow is a normal day, not a make-up day.",
+      "why": "Light is an integrative signal, and one missed morning is not recovered by a bigger dose the next day in any way the app can verify. A debt would also break the no-debt rule the rest of the design follows.",
+      "source": "Sleep Toolkit 00:26:18, with the doubling deliberately not implemented"
+    },
+    {
+      "id": "late_wake",
+      "when": "wake time more than 60 minutes later than the stored wake time",
+      "do": "Keep today's light and caffeine anchors tied to the stored wake time where possible, hold tomorrow's wake time, and do not extend the eating window to compensate.",
+      "why": "A late wake phase-delays the clock; letting the whole day slide moves the problem to the next night.",
+      "source": "Sleep Toolkit 01:28:20; Daily Blueprint, recovering from a poor night"
+    },
+    {
+      "id": "short_sleep",
+      "when": "self-reported sleep under 6 hours, or a bad-night flag",
+      "do": "Keep the wake time, get light early, delay caffeine to the usual point, move training to a lighter session or later in the week, and offer NSDR in the afternoon instead of a long nap.",
+      "why": "The repair is the next night's sleep, not a longer morning.",
+      "source": "Daily Blueprint, recovering from a poor night; Fitness newsletter, training obstacles"
+    },
+    {
+      "id": "late_caffeine",
+      "when": "caffeine logged after the cutoff",
+      "do": "Keep the wake time, dim earlier, and expect a lighter night. Do not move bedtime later to 'use up' the alertness.",
+      "why": "Caffeine costs deep sleep even when sleep onset feels normal.",
+      "source": "Caffeine episode 01:27:41; Drake 2013"
+    },
+    {
+      "id": "missed_training",
+      "when": "the training slot is missed",
+      "do": "Offer to move it later in the same week, keeping a recovery day between hard sessions. Do not stack two hard sessions back to back.",
+      "why": "His own protocol allows doubling up later in the week, with spacing.",
+      "source": "Foundational Fitness newsletter, 2022-11-02"
+    },
+    {
+      "id": "missed_day",
+      "when": "three or more anchors missed in one day",
+      "do": "Collapse to the minimal day for the rest of today: evening lights down, caffeine cut off, tomorrow's wake time held. Say nothing about the misses.",
+      "why": "A missed day is not a debt. The app should reduce the day, not add guilt.",
+      "source": "Daily Blueprint: consistency matters more than perfection, target 85% of days"
+    },
+    {
+      "id": "sick_day",
+      "when": "the person marks themselves sick",
+      "do": "Drop training and cold exposure, keep light, fluids and sleep timing, and ramp back over three to seven days.",
+      "why": "He says skip the session when truly ill and ramp back slowly.",
+      "source": "Foundational Fitness newsletter"
+    },
+    {
+      "id": "travel_day",
+      "when": "the person is travelling across time zones",
+      "do": "Move light and meals to local time immediately, keep the wake time in local time, and use afternoon light as the anchor when morning light is impossible.",
+      "why": "Local-time light and food are the fastest way onto a new schedule.",
+      "source": "Sleep Toolkit 00:40:08 and 01:31:14"
+    },
+    {
+      "id": "high_stress_day",
+      "when": "the person flags a hard day, or two real-time tools are used in an hour",
+      "do": "Offer one physiological sigh, one walk, and drop the focus block to a shorter one. Do not add protocols.",
+      "why": "Under load, fewer and simpler beats more.",
+      "source": "Design decision, not a Huberman claim; marked so it is not mistaken for one"
+    },
+    {
+      "id": "heat_day",
+      "when": "forecast high above 35C, or the person flags heat, or a heat advisory is active",
+      "do": "Move outdoor slots to before 08:00 or after 18:30, keep them in shade, carry water, and swap the post-meal walk for an indoor walk or standing. Drop the afternoon light rather than take it in direct sun.",
+      "why": "Light and walking are the two protocols most likely to be attempted outdoors, and heat illness is a worse outcome than a missed walk.",
+      "source": "App guidance for Chennai conditions, not a Huberman protocol"
+    }
+  ],
+  "excluded": [
+    {
+      "name": "Cyclic hyperventilation and breath-holds (Wim Hof style, Tummo)",
+      "reason": "He covers it and warns about fainting, shallow-water blackout and doing it near water or while driving. It needs supervision to be safe, and it is not a daily protocol.",
+      "source": "Breathwork newsletter, 2023-10-06"
+    },
+    {
+      "name": "Sauna and deliberate heat exposure",
+      "reason": "Real effects on recovery and cardiovascular markers, but it needs equipment and carries contraindications (pregnancy, blood-pressure medication, heart conditions). Left out of a phone app's daily plan.",
+      "source": "Sleep Toolkit 01:04:40"
+    },
+    {
+      "name": "Melatonin and sleep-supplement dosing",
+      "reason": "He gives amounts and cautions in the same breath. Storing doses would turn a reference into a prescription. The library records that he takes supplements and nothing more.",
+      "source": "Sleep Toolkit 01:16:34"
+    },
+    {
+      "name": "Red light therapy panels and photobiomodulation",
+      "reason": "Expensive equipment, evidence strongest for specific dermatological and ophthalmological uses, not a daily behavioural protocol.",
+      "source": "Using Light 01:39:00 and 01:46:00"
+    },
+    {
+      "name": "Sun on skin for testosterone and libido",
+      "reason": "One small study of afternoon sun on skin, plus skin-cancer risk. Not something an app should schedule.",
+      "source": "Using Light 00:44:49 to 01:02:13; Using Light newsletter, 2023-01-24"
+    },
+    {
+      "name": "Cold exposure for fat loss",
+      "reason": "He says the calorie cost is small. Presenting cold as a weight-loss tool would misrepresent his own position.",
+      "source": "Cold newsletter, 2022-05-01"
+    },
+    {
+      "name": "Sleep apnoea treatment, prescription stimulants, ADHD protocols, fasting beyond about a day",
+      "reason": "Medical territory. The app can point at a clinician; it cannot manage any of it.",
+      "source": "Policy, not a Huberman source"
+    }
+  ],
+  "app_rules": [
+    "The daily screen is the product. The library is reachable from any item and never the home screen.",
+    "Every item carries its evidence label in the detail view, in the same words as evidence_scale, and the source line underneath.",
+    "The evidence label lives in the detail sheet and never on the daily card. A badge on the card turns a day into a scoreboard.",
+    "his_claim is always shown under Huberman's name and never as the app's own statement. Several entries assert in his voice what the evidence summary walks back; the attribution is what keeps that honest.",
+    "Nothing is framed as medical advice, treatment or diagnosis. There is one disclaimer, in the library, not on every screen.",
+    "No doses, no supplement amounts, no purchases, no device requirements.",
+    "One tap marks a protocol done. Nothing asks for a rating.",
+    "No streaks that break. The only number the app keeps is a count: eleven of the last fourteen mornings had the morning anchor. Never a percentage, never a target, never a colour.",
+    "At most three prompts a day, and none after the evening dim.",
+    "A missed protocol produces one short line about what to do next, never a red mark."
+  ]
+}

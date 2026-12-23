@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "dev.setlist.app"
+    namespace = "dev.cadence.app"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "dev.setlist.app"
+        applicationId = "dev.cadence.app"
         minSdk = 26
         targetSdk = 34
         versionCode = 1
@@ -19,6 +19,11 @@ android {
     buildFeatures {
         compose = true
     }
+
+    // The exercise library lives at the repo root so the pipeline that builds it and the
+    // app that ships it are looking at the same files, with no second copy in git.
+    sourceSets["main"].assets.srcDir("../library")
+    sourceSets["main"].assets.srcDir("../protocols")
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -34,6 +39,12 @@ android {
             isMinifyEnabled = false
         }
     }
+
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+        }
+    }
 }
 
 dependencies {
@@ -46,4 +57,13 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
     debugImplementation("androidx.compose.ui:ui-tooling")
+
+    // Screenshot tests: the real composables rendered on the JVM, so the layout is
+    // looked at rather than assumed.
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.13")
+    testImplementation("androidx.test:core:1.6.1")
+    testImplementation("androidx.test.ext:junit:1.2.1")
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    testImplementation("androidx.compose.ui:ui-test-manifest")
 }

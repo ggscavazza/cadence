@@ -13,5 +13,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "setlist"
+rootProject.name = "cadence"
 include(":core", ":app")
