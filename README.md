@@ -67,14 +67,16 @@ on-device pose estimation, and neither is in this build.
 
 ## Build
 
-Requires JDK 17 and the Android SDK (compileSdk 34).
+Requires JDK 17 and the Android SDK (compileSdk 34). Nothing else: the Gradle wrapper in
+this repo pins Gradle 8.7 and fetches it on first use, so a fresh clone needs no Gradle install.
 
 ```
-gradle :core:test        # the logic suite, plain JVM, no device needed
-gradle :app:assembleDebug
+./gradlew :core:test        # the logic suite, plain JVM, no device needed
+./gradlew :app:assembleDebug
 ```
 
-CI runs both on every push to `main` and uploads the debug APK as an artifact.
+CI runs both on every push to `main` and on every pull request, and uploads the test report and
+the rendered screens as artifacts.
 
 ## Layout
 
