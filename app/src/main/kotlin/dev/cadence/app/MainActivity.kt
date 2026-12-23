@@ -188,13 +188,15 @@ private fun CadenceApp() {
         assemble(dev.cadence.core.DayPlanner.missedShownSlots(provisional, minute, shown))
     }
 
-    // What the app actually put in front of him, recorded so a miss means "asked and not
-    // done". Only recorded while the slot's own window is open.
-    LaunchedEffect(minute, day?.current?.protocolId) {
-        val open = day?.current ?: return@LaunchedEffect
-        if (!minute.isBefore(open.start) && !minute.isAfter(open.end)) {
-            store.markShown(today.toString(), open.protocolId)
-        }
+    // What the app actually asked for, recorded so a miss means "asked and not done".
+    // Every prompted slot whose window holds the clock counts as asked, not only the one
+    // card that happens to be in front: the open card is one thing on screen, the day's
+    // asks are all the slots in their window.
+    val askedNow = day?.slots?.filter {
+        it.prompted && !minute.isBefore(it.start) && !minute.isAfter(it.end)
+    }?.map { it.protocolId } ?: emptyList()
+    LaunchedEffect(minute, askedNow) {
+        askedNow.forEach { store.markShown(today.toString(), it) }
     }
 
     // A minute tick must not rebuild thirteen rows. The day is reassembled on the minute

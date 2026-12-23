@@ -17,6 +17,9 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
+    // The start-path budget test reads the assets the app actually ships, so it needs
+    // the repo, not a copy.
+    systemProperty("cadence.repoRoot", rootProject.projectDir.absolutePath)
     testLogging {
         events("passed", "failed", "skipped")
     }

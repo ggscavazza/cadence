@@ -115,11 +115,13 @@ object DayPlanner {
     /**
      * Slots missed today: everything the app actually showed him while its window was
      * open, still unticked, with the window now closed. Boundaries are excluded because
-     * nobody can do a cut-off. The screen and the tests both read this, so neither can
-     * hold a different idea of how far behind the day is.
+     * nobody can do a cut-off, and optional slots because an offer is not an obligation.
+     * The screen and the tests both read this, so neither can hold a different idea of
+     * how far behind the day is.
      */
     fun missedShownSlots(day: Day, now: LocalTime, shown: Set<String>): Int = day.slots.count { slot ->
         slot.protocolId !in boundaries &&
+            slot.role != SlotRole.Optional &&
             slot.protocolId in shown &&
             !slot.done &&
             !now.isBefore(slot.end)

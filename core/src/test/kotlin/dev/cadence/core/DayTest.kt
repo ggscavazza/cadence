@@ -228,9 +228,11 @@ class DayTest {
         for (step in 0..steps) {
             val at = LocalTime.of(5, 0).plusMinutes(step * 5L)
             val day = asTheAppBuildsIt(at, done, shown.toSet())
-            day.current?.let { open ->
-                if (!at.isBefore(open.start) && !at.isAfter(open.end)) shown += open.protocolId
-            }
+            // The app records every prompted slot whose window holds the clock, not just
+            // the card in front, so the simulation has to record the same thing.
+            day.slots
+                .filter { it.prompted && !at.isBefore(it.start) && !at.isAfter(it.end) }
+                .forEach { shown += it.protocolId }
         }
         return asTheAppBuildsIt(until, done, shown.toSet()) to shown.toSet()
     }
@@ -250,12 +252,17 @@ class DayTest {
     @Test
     fun `a day the app asked about and he did nothing collapses`() {
         val (day, shown) = openAllDayUntil(LocalTime.of(15, 0))
-        assertTrue(
-            shown.size >= 3,
-            "only ${shown.size} slots were ever shown by three in the afternoon: $shown"
+        // The count on the full day, before it collapses: the short day only holds three
+        // slots, so counting there would understate what was missed.
+        val atThree = LocalTime.of(15, 0)
+        val full = DayPlanner.assemble(
+            library,
+            officeDay.copy(now = atThree, done = emptySet(), shown = shown, missedShown = 0)
         )
-        println("shown by 15:00: $shown, missed ${DayPlanner.missedShownSlots(day, LocalTime.of(15, 0), shown)}")
-        assertTrue(day.minimal, "the app showed ${shown.size} slots and none were done, and the day stayed full")
+        val missed = DayPlanner.missedShownSlots(full, atThree, shown)
+        println("shown by 15:00: $shown -> missed $missed")
+        assertTrue(missed >= 3, "only $missed of the shown slots count as missed: $shown")
+        assertTrue(day.minimal, "the app showed $missed slots he did not do, and the day stayed full")
         assertEquals(
             listOf("light.morning", "caffeine.cutoff", "light.evening-dim"),
             day.slots.map { it.protocolId }
@@ -285,6 +292,21 @@ class DayTest {
             "boundaries counted as misses"
         )
         assertTrue(!day.minimal, "three boundaries collapsed the day")
+    }
+
+    @Test
+    fun `an optional slot he skipped is not a miss`() {
+        val at = LocalTime.of(15, 0)
+        // The cold card is the day's optional slot; the post-meal walk is core on a
+        // normal day and only optional in heat, so it is not used here.
+        val shown = setOf("cold.exposure")
+        val day = asTheAppBuildsIt(at, shown = shown)
+        assertEquals(
+            0,
+            DayPlanner.missedShownSlots(day, at, shown),
+            "an optional slot was counted as a miss, so the app punishes him for using the option it offered"
+        )
+        assertTrue(!day.minimal, "skipping only optional slots collapsed the day")
     }
 
 }
