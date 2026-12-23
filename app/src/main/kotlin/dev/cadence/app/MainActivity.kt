@@ -280,17 +280,7 @@ private fun CadenceApp() {
                     onProgress = { screen = Screen.Progress },
                     onLibrary = { screen = Screen.Library },
                     now = minute,
-                    onSetup = { screen = Screen.Setup },
-                    onMoveTrainingEarlier = {
-                        // Half an hour earlier, never before the wake time.
-                        val start = java.time.LocalTime.of(store.trainingHour, store.trainingMinute)
-                            .minusMinutes(30)
-                        val wake = java.time.LocalTime.of(store.wakeHour, store.wakeMinute)
-                        val shifted = if (start.isBefore(wake.plusMinutes(30))) wake.plusMinutes(30) else start
-                        store.trainingHour = shifted.hour
-                        store.trainingMinute = shifted.minute
-                        version += 1
-                    }
+                    onSetup = { screen = Screen.Setup }
                 ) else TodayScreen(
                     session = session,
                     loggedToday = loggedToday,
