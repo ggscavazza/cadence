@@ -1,5 +1,6 @@
 package dev.cadence.core
 
+import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -7,10 +8,12 @@ import kotlin.test.assertTrue
 class CustomPlansTest {
 
     @Test
-    fun `thousand new plans receive distinct ids`() {
-        val ids = (1..1000).map { CustomPlans.newPlan("Plan $it").id }.toSet()
-        assertEquals(1000, ids.size)
+    fun `new ids use UUID format and are distinct within one run`() {
+        val ids = (1..1000).map { CustomPlans.newPlan("Plan $it").id }
+        assertEquals(1000, ids.toSet().size)
         assertTrue(ids.all { it.startsWith("plan-") })
+        // Fails against System.nanoTime().toString(36) and any future return to a clock.
+        ids.forEach { UUID.fromString(it.removePrefix("plan-")) }
     }
 
     @Test
