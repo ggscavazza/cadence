@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://setlist.app/schemas/protocols-2.2.0.json",
+  "$id": "https://setlist.app/schemas/protocols-2.3.0.json",
   "title": "Setlist protocol library",
   "type": "object",
   "required": [
