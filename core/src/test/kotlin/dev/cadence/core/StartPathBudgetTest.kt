@@ -83,6 +83,11 @@ class StartPathBudgetTest {
         println("start-path CPU budget (median of 20 after 5 warm-ups, ms):")
         steps.forEach { (name, ms) -> println("  %-30s %7.3f".format(name, ms)) }
         println("  %-30s %7.3f".format("total", total))
+        println(
+            "  note: the exercise parse runs on Dispatchers.IO behind the loading shell, so its " +
+                "milliseconds cost the library arriving, not the first frame. These are CPU " +
+                "medians on the JVM, not a device cold start."
+        )
 
         assertTrue(total < 60.0, "the start path took %.3f ms, over the 60 ms budget".format(total))
         steps.forEach { (name, ms) ->
