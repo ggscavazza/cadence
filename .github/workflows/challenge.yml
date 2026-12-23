@@ -1,0 +1,43 @@
+name: Challenge
+
+# The gate. A pull request that changes protocols/protocols.json has to say
+# which rule it is testing, which claim it challenges, what the evidence is and
+# what it changes; this fails it otherwise. An argument that arrives without a
+# rule is not a challenge. See protocols/CHALLENGES.md.
+#
+# The referee itself, the validator and the mutation suite and the sheet check,
+# runs in ci.yml on every pull request already.
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    name: Judge the challenge
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Which files changed
+        run: |
+          set -euo pipefail
+          # Three dots: the files this branch changed, not everything main has taken
+          # since the branch point. Two dots would flag every open pull request the
+          # moment main merges a data change of its own.
+          git diff --name-only \
+            "${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}" \
+            > /tmp/changed.txt
+          cat /tmp/changed.txt
+      - name: The gate has its own tests
+        run: python3 protocols/test_challenge_gate.py
+      - name: The gate
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$PR_BODY" > /tmp/pr-body.md
+          python3 protocols/challenge_gate.py --body-file /tmp/pr-body.md --changed-files /tmp/changed.txt

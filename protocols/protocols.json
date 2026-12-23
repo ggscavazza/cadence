@@ -1,6 +1,6 @@
 {
   "schema_version": "2.3.0",
-  "library_version": "2026.12.23.7",
+  "library_version": "2026.12.23.9",
   "generated": "2026-12-23",
   "title": "Setlist protocol library",
   "subject": "Andrew Huberman's published behavioural protocols, as sources rather than as advice",
@@ -120,7 +120,18 @@
       ],
       "evidence": {
         "tier": "established",
-        "summary": "That light at the right time of day entrains the human circadian clock and shifts sleep timing is one of the most replicated findings in chronobiology. What is not established is the exact minute count: his published numbers vary by source and were never a measured dose-response. The direction is solid; the dose is a heuristic. The consensus paper cited here is lighting-industry funded, with Signify, Philips, Lutron, Samsung and View among the competing interests, so it is a consensus rather than neutral evidence; the tier rests on the chronobiology, not on that paper.",
+        "summary": "That light at the right time of day entrains the human circadian clock and shifts sleep timing is one of the most replicated findings in chronobiology. What is not established is the exact minute count: his published numbers vary by source and were never a measured dose-response. The direction is solid; the dose is a heuristic. The consensus paper cited here is lighting-industry funded, with Signify, Philips, Lutron, Samsung and View among the competing interests, so it is a consensus rather than neutral evidence; the tier rests on the chronobiology, not on that paper. The entry's tier is the tier of that direction; the minute count is a sub-claim, graded separately.",
+        "claim_tiers": [
+          {
+            "claim": "Daytime light at the right time of day entrains the human circadian clock and shifts sleep timing.",
+            "tier": "established"
+          },
+          {
+            "claim": "Ten minutes outside in a clear sky, fifteen in cloud and twenty in heavy overcast is the dose that does it.",
+            "tier": "thin",
+            "note": "His published numbers vary across four sources from 2021 to 2023, and no study measured one dose against another. The minutes are a workable default riding on a direction that is established."
+          }
+        ],
         "papers": [
           {
             "citation": "Brown TM et al., Recommendations for daytime, evening, and nighttime indoor light exposure to best support physiology, sleep, and wakefulness in healthy adults, PLOS Biology, 2022",
@@ -472,7 +483,18 @@
       },
       "evidence": {
         "tier": "established",
-        "summary": "Light during sleep has controlled evidence of harm at ordinary bedroom brightness (100 lux), and the link between falling core temperature and sleep onset is textbook physiology. The exact room temperature is not established; his 'one to three degrees cooler' is a practical instruction.",
+        "summary": "Light during sleep has controlled evidence of harm at ordinary bedroom brightness (100 lux), and the link between falling core temperature and sleep onset is textbook physiology. The exact room temperature is not established; his 'one to three degrees cooler' is a practical instruction. The tier is for the effect of the room, not for that number.",
+        "claim_tiers": [
+          {
+            "claim": "A dark, cool room helps sleep start and stay.",
+            "tier": "established"
+          },
+          {
+            "claim": "One to three degrees cooler than the rest of the house is the temperature.",
+            "tier": "thin",
+            "note": "The exact room temperature is not established; his number is a practical instruction, not a measured optimum."
+          }
+        ],
         "papers": [
           {
             "citation": "Mason IC et al., Light exposure during sleep impairs cardiometabolic function, PNAS 119(12):e2113290119, 2022",
@@ -832,7 +854,18 @@
       ],
       "evidence": {
         "tier": "established",
-        "summary": "A controlled study gave 400mg of caffeine at 0, 3 and 6 hours before habitual bedtime: sleep was disrupted at every interval, and worse the closer it came to bed, with effects visible on objective sleep monitoring. The size of the effect varies with dose, tolerance and genetics, which is why his window has moved between 8 and 12 hours.",
+        "summary": "A controlled study gave 400mg of caffeine at 0, 3 and 6 hours before habitual bedtime: sleep was disrupted at every interval, and worse the closer it came to bed, with effects visible on objective sleep monitoring. The size of the effect varies with dose, tolerance and genetics, which is why his window has moved between 8 and 12 hours. The tier is for the direction; the ten-hour cut-off the app draws is graded separately.",
+        "claim_tiers": [
+          {
+            "claim": "Caffeine in the hours before bed costs deep sleep, and the closer to bedtime the worse it gets.",
+            "tier": "established"
+          },
+          {
+            "claim": "Ten hours before bed is the cut-off, and eight is enough for some people.",
+            "tier": "thin",
+            "note": "The controlled study measured 0, 3 and 6 hours before bedtime, not 8 or 10. The app keeps a margin on the six-hour result, and his own window has moved between 8 and 12."
+          }
+        ],
         "papers": [
           {
             "citation": "Drake C et al., Caffeine effects on sleep taken 0, 3, or 6 hours before going to bed, Journal of Clinical Sleep Medicine 9(11):1195-1200, 2013",
@@ -1197,7 +1230,18 @@
       },
       "evidence": {
         "tier": "plausible",
-        "summary": "Morning exercise reliably improves subjective alertness and, in observational and small trial work, is associated with better sleep and stronger circadian timing. The specific claim that it must happen in the first 90 minutes is his framing, not a tested boundary.",
+        "summary": "Morning exercise reliably improves subjective alertness and, in observational and small trial work, is associated with better sleep and stronger circadian timing. The specific claim that it must happen in the first 90 minutes is his framing, not a tested boundary. The tier is for the effect, not for the boundary.",
+        "claim_tiers": [
+          {
+            "claim": "Moving early raises alertness, and in observational and small trial work it is associated with better sleep and stronger circadian timing.",
+            "tier": "plausible"
+          },
+          {
+            "claim": "It has to happen within 90 minutes of waking.",
+            "tier": "thin",
+            "note": "The 90-minute boundary is his framing; no study compared a 90-minute window against a later one."
+          }
+        ],
         "papers": []
       },
       "sources": [

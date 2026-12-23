@@ -40,9 +40,20 @@ def when(p):
     return f"{anchor} {offset(start)} to {offset(end)}"
 
 
+def tier_cell(p, labels, order):
+    """The entry's tier, with any tier it split off. A grade that hides its parts is the conflation."""
+    entry = p["evidence"]["tier"]
+    parts = {ct.get("tier") for ct in (p["evidence"].get("claim_tiers") or []) if ct.get("tier") in labels}
+    weaker = sorted((t for t in parts if order[t] > order[entry]), key=lambda t: order[t])
+    if not weaker:
+        return labels[entry]
+    return labels[entry] + " (parts: " + ", ".join(labels[t].lower() for t in weaker) + ")"
+
+
 def render(lib):
     scale = lib["evidence_scale"]
     labels = {t["id"]: t["label"] for t in scale}
+    order = {t["id"]: i for i, t in enumerate(scale)}
     protocols = lib["protocols"]
 
     counts = []
@@ -65,7 +76,7 @@ def render(lib):
     out.append("| --- | --- | --- | --- | --- |")
     for i, p in enumerate(protocols, 1):
         out.append(
-            f"| {i} | {p['name']} (`{p['id']}`) | {labels[p['evidence']['tier']]} "
+            f"| {i} | {p['name']} (`{p['id']}`) | {tier_cell(p, labels, order)} "
             f"| {when(p)} | {p['one_liner']} |"
         )
     out.append("")
