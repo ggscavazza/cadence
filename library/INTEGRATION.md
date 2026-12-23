@@ -75,6 +75,7 @@ A JSON array, one record per exercise:
 - `images`: two asset paths, start then end. The stem is the **art id**, not the
   exercise id, because many exercises share one drawing (897 exercises, 179 art
   ids). Load `assets/<path>` directly.
+- A shared pictogram shows the movement pattern, not that specific exercise: 31 pictogram pairs cover 731 exercises, so two different movements inside one pattern can look the same. Everkinetic drawings are per-movement.
 - `artSource`: `everkinetic` (CC BY-SA 4.0, credit line required, see NOTICE.md)
   or `setlist` (ours, no credit needed).
 
