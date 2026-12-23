@@ -371,23 +371,41 @@ object DayPlanner {
         } else {
             inputs.now.hour * 60 + inputs.now.minute
         }
-        val slots = minimalIds.mapNotNull { id ->
+        // Where each of the three wants to be. The cut-off is ten hours before bed, lights
+        // down two hours before it, and the morning light just after waking.
+        val wanted = minimalIds.mapNotNull { id ->
             val protocol = library.byId(id) ?: return@mapNotNull null
-            // The cut-off is ten hours before bed; lights down is two hours before it.
-            // The window's own bounds are wider than the app's default position.
             val start = when (id) {
                 "caffeine.cutoff" -> bed - 600
                 "light.evening-dim" -> bed - 120
                 "sleep.environment" -> bed - 30
                 else -> wake + 5
             }
-            slot(protocol, start, start + 10, SlotRole.Anchor, inputs)
-        }.sortedBy { it.startMinute }
+            Triple(id, protocol, start)
+        }.sortedBy { it.third }
+
+        // Placed in order, each one after the one before it, never before the wake and
+        // never past the bedtime. A day with no room keeps the ones that fit and reports
+        // the rest: three cards stacked on one minute is not a day, it is a pile.
+        val slots = mutableListOf<DaySlot>()
+        val unplaced = mutableListOf<String>()
+        var cursor = wake
+        wanted.forEach { (id, protocol, raw) ->
+            val start = maxOf(raw, cursor, wake)
+            val end = minOf(start + 10, bed)
+            if (start >= bed) {
+                unplaced += id
+            } else {
+                slots += slot(protocol, start, end, SlotRole.Anchor, inputs)
+                cursor = end
+            }
+        }
         // One of the three is open, so the short day still says what to do next. At three
         // in the afternoon that is the cut-off or the evening light, never the morning
         // light with a button on it hours after its window closed.
         val ahead = slots.filter { !it.done && it.endMinute >= nowMinute }
         val open = ahead.firstOrNull() ?: slots.lastOrNull { !it.done }
+        val titles = unplaced.mapNotNull { id -> wanted.firstOrNull { it.first == id }?.second?.name }
         return Day(
             slots = slots.map { if (it == open) it.copy(prompted = true) else it },
             // Three misses are not mentioned: the screen shows only what is still ahead.
@@ -395,7 +413,10 @@ object DayPlanner {
             minimal = true,
             nowMinute = nowMinute,
             wakeMinute = wake,
-            wanted = slots.size
+            unplaced = unplaced,
+            unplacedTitles = titles,
+            // Only the real slots count as wanted: the cut-off in the short day is a label.
+            wanted = slots.count { !it.isMarker } + unplaced.size
         )
     }
 
