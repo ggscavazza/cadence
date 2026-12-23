@@ -270,6 +270,8 @@ class ScreenshotTest {
                 wake = java.time.LocalTime.of(7, 0),
                 bed = java.time.LocalTime.of(23, 0),
                 now = java.time.LocalTime.of(9, 0),
+                // The ordinary case: a real sunset from a location fix.
+                sunset = java.time.LocalTime.of(17, 49),
                 done = setOf("light.morning"),
                 yesterdayHard = true,
                 training = dev.cadence.core.TrainingWindow(java.time.LocalTime.of(18, 0), java.time.LocalTime.of(18, 45))
@@ -440,8 +442,7 @@ class ScreenshotTest {
                 onPlans = {},
                 onProgress = {},
                 onLibrary = {},
-                onSetup = {},
-                onMoveTrainingEarlier = {}
+                onSetup = {}
             )
         }
     }

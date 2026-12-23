@@ -62,8 +62,6 @@ fun DayScreen(
     onProgress: () -> Unit,
     onLibrary: () -> Unit,
     onSetup: () -> Unit,
-    /** Shift the session he set earlier, for when it does not fit. */
-    onMoveTrainingEarlier: () -> Unit = {},
     /** Where the clock is now, so the open card can say "now" only when it is now. */
     now: java.time.LocalTime = java.time.LocalTime.NOON
 ) {
@@ -108,22 +106,16 @@ fun DayScreen(
             Choice(if (hotDay) "Hot day" else "Normal day", hotDay) { onHotDay(!hotDay) }
         }
 
-        // A slot that did not fit is said out loud. A silent drop looks like the app lost
-        // the setting he made.
-        if (day.unplacedTitles.isNotEmpty()) {
+        // Only one thing is worth saying here: the session he set does not fit the day he
+        // set. A marker that moved is the app's arithmetic, not his problem.
+        if ("train.timing" in day.unplaced) {
             Spacer(Modifier.height(10.dp))
             Text(
-                text = "These did not fit today: ${day.unplacedTitles.joinToString()}. " +
-                    "Nothing is lost; the rest of the day still stands.",
+                text = "Your session does not fit between your wake time and your bedtime. " +
+                    "Setup can change the hour, or the session length.",
                 color = Ink.warn,
                 fontSize = 13.sp
             )
-            if ("train.timing" in day.unplaced) {
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Choice("Move the session 30 minutes earlier", false) { onMoveTrainingEarlier() }
-                }
-            }
         }
 
         if (day.usingDefaultLightTimes) {

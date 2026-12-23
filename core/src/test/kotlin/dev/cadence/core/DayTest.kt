@@ -154,7 +154,7 @@ class DayTest {
     @Test
     fun `slots that overlap in time collide, not only slots that share a start`() {
         val day = DayPlanner.assemble(library, officeDay)
-        val ordered = day.slots.sortedBy { it.start }
+        val ordered = real(day).sortedBy { it.startMinute }
         ordered.zipWithNext().forEach { (a, b) ->
             assertTrue(
                 !b.start.isBefore(a.end),
@@ -208,6 +208,9 @@ class DayTest {
             "the day is identical at 09:00 and 15:00, so nothing moves with the clock: $morningPrompts"
         )
     }
+
+    /** The day's real slots: markers are labels on the timeline, not appointments. */
+    private fun real(day: Day) = day.slots.filter { !it.isMarker }
 
     /** The app's own two passes, so a fixture cannot hand the planner the answer. */
     private fun asTheAppBuildsIt(now: LocalTime, done: Set<String> = emptySet(), shown: Set<String> = emptySet()): Day {
@@ -272,7 +275,20 @@ class DayTest {
     @Test
     fun `three shown with two done is not a collapsed day`() {
         val (_, shown) = openAllDayUntil(LocalTime.of(15, 0))
-        val three = shown.take(3).toSet()
+        // Three slots that count: not a boundary label, not an optional offer.
+        // The full day, before it collapses: the short day only holds three slots.
+        val atThree = DayPlanner.assemble(
+            library,
+            officeDay.copy(now = LocalTime.of(15, 0), shown = shown, missedShown = 0)
+        )
+        val counted = atThree.slots
+            .filter {
+                !it.isMarker && it.role != SlotRole.Optional && it.protocolId in shown &&
+                    it.endMinute <= atThree.absolute(LocalTime.of(15, 0))
+            }
+            .map { it.protocolId }
+        assertTrue(counted.size >= 3, "only ${counted.size} shown slots had closed by 15:00: $counted")
+        val three = counted.take(3).toSet()
         val day = asTheAppBuildsIt(LocalTime.of(15, 0), done = three.take(2).toSet(), shown = three)
         assertTrue(!day.minimal, "two of the three shown slots were done and the day still collapsed")
         assertEquals(1, DayPlanner.missedShownSlots(day, LocalTime.of(15, 0), three))
@@ -325,22 +341,18 @@ class DayTest {
     }
 
     @Test
-    fun `an anchor never deletes a core slot, it moves it`() {
-        // 07:00/22:00 has no collision; 07:00/23:00 puts the dip on the cut-off's minute.
-        val clear = DayPlanner.assemble(library, officeDay.copy(bed = LocalTime.of(22, 0)))
-        val collided = DayPlanner.assemble(library, officeDay.copy(bed = LocalTime.of(23, 0)))
-        fun core(day: Day) = day.slots.filter { it.role != SlotRole.Anchor }.map { it.protocolId }.toSet()
-        assertEquals(
-            core(clear),
-            core(collided),
-            "a collision resolved by deleting a core slot instead of moving it"
-        )
-        val clearDip = clear.slots.first { it.protocolId == "rest.nsdr" }
-        val collidedDip = collided.slots.first { it.protocolId == "rest.nsdr" }
-        assertTrue(
-            collidedDip.start != clearDip.start,
-            "the dip did not move: it is at ${collidedDip.start} in both days"
-        )
+    fun `a marker takes no room, so it never knocks a slot out of the day`() {
+        // On a 23:00 bed the caffeine cut-off lands on the dip's own minute. The cut-off is
+        // a label on the timeline, so both survive and nothing has to move.
+        val day = DayPlanner.assemble(library, officeDay.copy(bed = LocalTime.of(23, 0)))
+        val dip = day.slots.firstOrNull { it.protocolId == "rest.nsdr" }
+        val cutoff = day.slots.firstOrNull { it.protocolId == "caffeine.cutoff" }
+        assertTrue(dip != null, "the dip is missing: unplaced ${day.unplaced}")
+        assertTrue(cutoff != null, "the cut-off label is missing: unplaced ${day.unplaced}")
+        assertTrue(cutoff!!.isMarker, "the cut-off is being treated as an appointment")
+        assertEquals(dip!!.startMinute, cutoff.startMinute, "the two are no longer on the same minute, so " +
+            "this test no longer covers the case it was written for")
+        assertEquals(emptyList(), day.unplaced, "the label knocked a slot out: ${day.unplaced}")
     }
 
     @Test
@@ -357,7 +369,7 @@ class DayTest {
 
     @Test
     fun `every anchor pair produces a coherent day, with nothing dropped silently`() {
-        val wakes = listOf(5 to 0, 6 to 0, 7 to 0, 8 to 30, 9 to 0, 10 to 0)
+        val wakes = listOf(5 to 0, 6 to 0, 7 to 0, 8 to 30, 9 to 0, 10 to 0, 14 to 0, 18 to 0, 20 to 0)
         val beds = listOf(21 to 0, 22 to 0, 22 to 30, 23 to 0, 23 to 30, 0 to 0, 0 to 30)
         for ((wakeHour, wakeMinute) in wakes) {
             for ((bedHour, bedMinute) in beds) {
@@ -368,18 +380,18 @@ class DayTest {
                     officeDay.copy(wake = wake, bed = bed, now = wake.plusHours(3))
                 )
                 val label = "wake $wake bed $bed"
-                val starts = day.slots.map { it.startMinute }
+                val starts = real(day).map { it.startMinute }
                 assertEquals(starts.distinct().size, starts.size, "$label: two slots share a minute: " +
-                    day.slots.joinToString { "${it.protocolId}@${it.start}" })
+                    real(day).joinToString { "${it.protocolId}@${it.start}" })
                 assertEquals(starts.sorted(), starts, "$label: slots are not in time order")
                 assertEquals(
                     day.wanted,
-                    day.slots.size + day.unplaced.size,
-                    "$label: ${day.wanted} slots were wanted, ${day.slots.size} placed, " +
+                    real(day).size + day.unplaced.size,
+                    "$label: ${day.wanted} slots were wanted, ${real(day).size} placed, " +
                         "unplaced ${day.unplaced}"
                 )
                 val bedMinute = day.absolute(bed)
-                day.slots.forEach { slot ->
+                real(day).forEach { slot ->
                     assertTrue(
                         slot.endMinute <= bedMinute,
                         "$label: ${slot.protocolId} ends at ${slot.end}, after the $bed bedtime"
@@ -432,10 +444,10 @@ class DayTest {
             library,
             officeDay.copy(wake = LocalTime.of(7, 0), bed = LocalTime.of(17, 0), now = LocalTime.of(9, 0))
         )
-        val starts = day.slots.map { it.startMinute }
-        assertEquals(starts.distinct().size, starts.size, "two markers on one minute: " +
-            day.slots.joinToString { "${it.protocolId}@${it.start}" })
-        assertEquals(day.wanted, day.slots.size + day.unplaced.size, "a slot vanished without being reported")
+        val starts = real(day).map { it.startMinute }
+        assertEquals(starts.distinct().size, starts.size, "two slots on one minute: " +
+            real(day).joinToString { "${it.protocolId}@${it.start}" })
+        assertEquals(day.wanted, real(day).size + day.unplaced.size, "a slot vanished without being reported")
     }
 
     @Test
@@ -445,7 +457,9 @@ class DayTest {
         val sunsets = listOf(LocalTime.of(17, 45), null)
         val sessions = listOf<dev.cadence.core.TrainingWindow?>(
             null,
-            TrainingWindow(LocalTime.of(20, 0), LocalTime.of(21, 0), hard = true)
+            TrainingWindow(LocalTime.of(20, 0), LocalTime.of(21, 0), hard = true),
+            // Four hours long: it genuinely cannot fit inside a short day.
+            TrainingWindow(LocalTime.of(20, 0), LocalTime.of(0, 0), hard = true)
         )
         var combinations = 0
         for ((wakeHour, wakeMinute) in wakes) {
@@ -466,17 +480,17 @@ class DayTest {
                             )
                         )
                         val label = "wake $wake bed $bed sunset $sunset session ${session?.start}"
-                        val starts = day.slots.map { it.startMinute }
+                        val starts = real(day).map { it.startMinute }
                         assertEquals(starts.distinct().size, starts.size, "$label: two slots share a minute: " +
-                            day.slots.joinToString { "${it.protocolId}@${it.start}" })
+                            real(day).joinToString { "${it.protocolId}@${it.start}" })
                         assertEquals(starts.sorted(), starts, "$label: slots are not in time order")
                         assertEquals(
                             day.wanted,
-                            day.slots.size + day.unplaced.size,
-                            "$label: ${day.wanted} wanted, ${day.slots.size} placed, unplaced ${day.unplaced}"
+                            real(day).size + day.unplaced.size,
+                            "$label: ${day.wanted} wanted, ${real(day).size} placed, unplaced ${day.unplaced}"
                         )
                         val bedMinute = day.absolute(bed)
-                        day.slots.forEach { slot ->
+                        real(day).forEach { slot ->
                             assertTrue(
                                 slot.startMinute >= day.wakeMinute,
                                 "$label: ${slot.protocolId} starts at ${slot.start}, before the $wake wake"
@@ -491,10 +505,20 @@ class DayTest {
                             "$label: the eating window was dropped"
                         )
                         if (session != null) {
-                            assertTrue(
-                                day.slots.any { it.protocolId == "train.timing" },
-                                "$label: the session he set was not placed at all: unplaced ${day.unplaced}"
-                            )
+                            val placedSession = day.slots.firstOrNull { it.protocolId == "train.timing" }
+                            if (placedSession != null) {
+                                assertTrue(
+                                    placedSession.startMinute >= day.wakeMinute &&
+                                        placedSession.endMinute <= bedMinute,
+                                    "$label: the session is placed at ${placedSession.start}-${placedSession.end}, " +
+                                        "outside the $wake to $bed day"
+                                )
+                            } else {
+                                assertTrue(
+                                    "train.timing" in day.unplaced,
+                                    "$label: the session is neither placed nor reported"
+                                )
+                            }
                         }
                         if (bedMinute - day.wakeMinute >= 12 * 60 && session == null) {
                             assertEquals(emptyList(), day.unplaced, "$label: a full day dropped ${day.unplaced}")
@@ -540,13 +564,16 @@ class DayTest {
                 now = LocalTime.of(18, 30)
             )
         )
-        val placed = day.slots.any { it.protocolId == "train.timing" }
-        val reported = "train.timing" in day.unplaced
+        val session = day.slots.firstOrNull { it.protocolId == "train.timing" }
         assertTrue(
-            placed || reported,
-            "the session is neither placed nor reported: placed=$placed unplaced=${day.unplaced}"
+            session == null || session.endMinute <= day.absolute(LocalTime.of(23, 0)),
+            "the session was placed at ${session?.start}-${session?.end}, past the 23:00 bedtime"
         )
-        assertEquals(day.wanted, day.slots.size + day.unplaced.size, "a slot vanished without being reported")
+        assertTrue(
+            session != null || "train.timing" in day.unplaced,
+            "the session is neither placed nor reported: unplaced=${day.unplaced}"
+        )
+        assertEquals(day.wanted, real(day).size + day.unplaced.size, "a slot vanished without being reported")
     }
 
     @Test

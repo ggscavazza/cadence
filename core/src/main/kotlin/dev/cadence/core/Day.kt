@@ -64,7 +64,13 @@ data class DaySlot(
     val role: SlotRole,
     /** True for the at most three slots the app actually prompts about. */
     val prompted: Boolean,
-    val done: Boolean
+    val done: Boolean,
+    /**
+     * A label on the timeline, not an appointment: the wake time, the caffeine cut-off,
+     * the eating window, the bedtime rules. Nobody does them, they take no room, and they
+     * never compete with a real slot for a minute.
+     */
+    val isMarker: Boolean = false
 ) {
     val start: LocalTime get() = clockOf(startMinute)
     val end: LocalTime get() = clockOf(endMinute)
@@ -216,7 +222,9 @@ object DayPlanner {
 
         // 4. The middle: the cut-off is a marker, the dip is a slot, lunch has a walk.
         add("caffeine.cutoff", bedOffset(-600), bedOffset(-600), SlotRole.Anchor)
-        val lunch = absolute(inputs.lastMeal ?: LocalTime.of(13, 0))
+        // The meal default is six hours after waking, not 13:00 on a clock: someone who
+        // wakes at 18:00 does not have lunch at one in the afternoon.
+        val lunch = inputs.lastMeal?.let { absolute(it) } ?: (wake + 360)
         add(
             "food.post-meal-walk",
             lunch + 10,
@@ -269,42 +277,55 @@ object DayPlanner {
         // the slot is reported in [Day.unplaced] instead of disappearing.
         val kept = mutableListOf<DaySlot>()
         val unplaced = mutableListOf<String>()
+        // Markers are labels on the timeline, not appointments. They take no room, so they
+        // are not placed and cannot be knocked off by a session.
+        val markers = candidates.filter { it.isMarker }
+        val placed = mutableListOf<DaySlot>()
+
         // The session he set comes first. A protocol slot is something the app suggests;
         // the session is something he chose, so when they collide the suggestion moves.
-        candidates.firstOrNull { it.protocolId == "train.timing" }?.let { kept += it }
+        candidates.firstOrNull { it.protocolId == "train.timing" }?.let { session ->
+            if (inBounds(session, wake, bed) && clashOf(placed, session) == null) {
+                placed += session
+            } else {
+                val moved = moveToFreeWindow(placed, session, wake, bed)
+                if (moved != null) placed += moved else unplaced += session.protocolId
+            }
+        }
         candidates
-            .filter { it.role == SlotRole.Anchor && it.protocolId != "train.timing" }
+            .filter { it.role == SlotRole.Anchor && !it.isMarker && it.protocolId != "train.timing" }
             .sortedBy { it.startMinute }
             .forEach { anchor ->
                 when {
-                    clashOf(kept, anchor) == null -> kept += anchor
-                    // A window can move out of the session's way; a marker on a minute
-                    // cannot, so it is reported rather than silently stacked.
-                    anchor.minutes > 0 ->
-                        moveToFreeWindow(kept, anchor, wake, bed)?.let { kept += it }
-                            ?: unplaced.add(anchor.protocolId)
+                    inBounds(anchor, wake, bed) && clashOf(placed, anchor) == null -> placed += anchor
+                    anchor.minutes > 0 -> moveToFreeWindow(placed, anchor, wake, bed)?.let { placed += it }
+                        ?: unplaced.add(anchor.protocolId)
                     else -> unplaced += anchor.protocolId
                 }
             }
-        val displaced = mutableListOf<DaySlot>()
         candidates
-            // His session is already placed; it is not a candidate again.
-            .filter { it.role != SlotRole.Anchor && it.protocolId != "train.timing" }
+            .filter { !it.isMarker && it.role != SlotRole.Anchor && it.protocolId != "train.timing" }
             .sortedBy { it.startMinute }
             .forEach { candidate ->
-                if (clashOf(kept, candidate) == null) kept += candidate else displaced += candidate
+                if (inBounds(candidate, wake, bed) && clashOf(placed, candidate) == null) {
+                    placed += candidate
+                } else {
+                    val moved = moveToFreeWindow(placed, candidate, wake, bed)
+                    if (moved != null) placed += moved else unplaced += candidate.protocolId
+                }
             }
-        displaced.forEach { candidate ->
-            val moved = moveToFreeWindow(kept, candidate, wake, bed)
-            if (moved != null) kept += moved else unplaced += candidate.protocolId
-        }
+        kept += placed
+        kept += markers
         val ordered = kept.sortedBy { it.startMinute }
 
         // 8. Cap the day at three prompts, and none of them after lights down.
         val titles = unplaced.mapNotNull { id -> candidates.firstOrNull { it.protocolId == id }?.title }
-        return cap(ordered, inputs, wake, bed, unplaced, titles, candidates.size, inputs.sunset == null)
+        val wanted = candidates.count { !it.isMarker }
+        return cap(ordered, inputs, wake, bed, unplaced, titles, wanted, inputs.sunset == null)
     }
 
+    private fun inBounds(slot: DaySlot, wake: Int, bed: Int): Boolean =
+        slot.startMinute >= wake && slot.endMinute <= bed
     private fun clashOf(kept: List<DaySlot>, candidate: DaySlot): DaySlot? =
         kept.firstOrNull { existing ->
             candidate.startMinute < existing.endMinute && existing.startMinute < candidate.endMinute ||
@@ -390,7 +411,9 @@ object DayPlanner {
     ): Day {
         val lightsDown = slots.firstOrNull { it.protocolId == "light.evening-dim" }?.startMinute
         val promptable = slots.filter { slot ->
-            lightsDown == null || slot.startMinute < lightsDown || slot.protocolId == "light.evening-dim"
+            !slot.isMarker &&
+                (lightsDown == null || slot.startMinute < lightsDown ||
+                    slot.protocolId == "light.evening-dim")
         }
         val morning = promptable.firstOrNull { it.protocolId == "light.morning" }
         val evening = promptable.firstOrNull { it.protocolId == "light.evening-dim" }
@@ -479,7 +502,8 @@ object DayPlanner {
             endMinute = end,
             role = role,
             prompted = false,
-            done = protocol.id in inputs.done
+            done = protocol.id in inputs.done,
+            isMarker = protocol.id in boundaries
         )
     }
 
