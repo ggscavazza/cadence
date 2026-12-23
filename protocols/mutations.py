@@ -153,6 +153,49 @@ def m23_none_with_message(f):
     protocol(f["protocols"], "focus.noise")["if_missed"]["message"] = "take a walk"
 
 
+# --- timestamps, the lock's citation, conflicts, duplicates, the id lock ----
+
+def m24_garbage_timestamps(f):
+    """An episode offset that is not a time."""
+    protocol(f["protocols"], "light.morning")["sources"][0]["timestamps"] = ["99:99", "not-a-time"]
+
+
+def m25_citation_rewritten_under_stable_id(f):
+    """The citation replaced while the id, and therefore the lock, stay the same."""
+    paper(f["protocols"], "light.morning", "brown-2022-plos-biology")["citation"] = "A completely different paper"
+
+
+def m26_one_way_conflict(f):
+    """One side of a conflict pair names the other; the other does not answer."""
+    protocol(f["protocols"], "light.afternoon")["conflicts"] = ["caffeine.cutoff"]
+
+
+def m27_same_protocol_twice_in_a_phase(f):
+    """One protocol placed twice in the same phase."""
+    phase = f["protocols"]["day"]["phases"][0]
+    phase["slots"].append({"protocol_id": "light.morning", "role": "core", "order": 9})
+
+
+def m28_duplicate_minimal_day(f):
+    """The minimal day listing a protocol twice."""
+    f["protocols"]["day"]["minimal_day"]["protocols"].append("light.morning")
+
+
+def m29_duplicate_phase_id(f):
+    """Two phases sharing an id."""
+    f["protocols"]["day"]["phases"][1]["id"] = "phase.wake"
+
+
+def m30_self_conflict(f):
+    """A protocol listing itself as a conflict."""
+    protocol(f["protocols"], "focus.block")["conflicts"] = ["focus.block"]
+
+
+def m31_missing_id_lock(f):
+    """The id lock file simply absent, which used to downgrade to a warning."""
+    del f["idlock"]
+
+
 # --- claim tiers ------------------------------------------------------------
 
 def m09_thin_parent_established_subclaim(f):
@@ -194,9 +237,13 @@ def m19_schema_allows_extra_if_missed_key(f):
     f["schema"]["definitions"]["protocol"]["properties"]["if_missed"]["properties"]["substitute"] = {"type": "string"}
 
 
-def c01_reworded_citation_kept_disclosure(f):
-    """Control: reword the citation, keep the disclosure. Must still pass."""
-    paper(f["protocols"], "light.morning", "brown-2022-plos-biology")["citation"] = "Brown, T. M., et al. (2022)"
+def c01_reworded_citation_everywhere(f):
+    """Control: reword the citation in the record and in the lock, keep the disclosure. Must pass."""
+    new = "Brown, T. M., et al. (2022)"
+    paper(f["protocols"], "light.morning", "brown-2022-plos-biology")["citation"] = new
+    for entry in f["papers"]["papers"]:
+        if entry["id"] == "brown-2022-plos-biology":
+            entry["citation"] = new
 
 
 CASES = [
@@ -223,7 +270,15 @@ CASES = [
     ("m21 protocol gains an unknown key", m21_protocol_unknown_key, "unknown key 'substitute'"),
     ("m22 app gains an anchor key", m22_app_unknown_key, "unknown key 'anchor'"),
     ("m23 action none carrying a message", m23_none_with_message, "carries a message"),
-    ("c01 control: reworded citation, disclosure kept", c01_reworded_citation_kept_disclosure, None),
+    ("m24 malformed timestamps", m24_garbage_timestamps, "malformed timestamp"),
+    ("m25 citation rewritten under a stable id", m25_citation_rewritten_under_stable_id, "papers.lock.json pins"),
+    ("m26 one-way conflict", m26_one_way_conflict, "does not list"),
+    ("m27 same protocol twice in a phase", m27_same_protocol_twice_in_a_phase, "appears twice in one phase"),
+    ("m28 duplicate minimal-day entry", m28_duplicate_minimal_day, "repeats a protocol"),
+    ("m29 duplicate phase id", m29_duplicate_phase_id, "duplicate phase id"),
+    ("m30 protocol lists itself as a conflict", m30_self_conflict, "lists itself as a conflict"),
+    ("m31 id lock file absent", m31_missing_id_lock, "no protocols.id-lock.json"),
+    ("c01 control: reworded citation in record and lock", c01_reworded_citation_everywhere, None),
 ]
 
 

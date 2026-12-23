@@ -67,7 +67,7 @@ jobs:
           set -euo pipefail
           work="$(mktemp -d)"
           cp protocols/protocols.json protocols/validate.py protocols/protocols.schema.json \
-             protocols/papers.lock.json protocols/protocols.id-lock.json "$work"/
+             protocols/papers.lock.json protocols/protocols.id-lock.json protocols/build.py "$work"/
           ( cd "$work" && python3 validate.py )
       # The only thing in the tree that proves the validator rejects what it claims to
       # reject. A validator nobody has tried to break is a gate that proves nothing.
@@ -76,7 +76,8 @@ jobs:
           set -euo pipefail
           work="$(mktemp -d)"
           cp protocols/protocols.json protocols/validate.py protocols/protocols.schema.json \
-             protocols/papers.lock.json protocols/protocols.id-lock.json protocols/mutations.py "$work"/
+             protocols/papers.lock.json protocols/protocols.id-lock.json protocols/mutations.py \
+             protocols/build.py "$work"/
           ( cd "$work" && python3 mutations.py )
       # The id lock fails closed: a validator that passes without it would let a renamed
       # or deleted protocol through unnoticed, so the gate proves the lock is required.
