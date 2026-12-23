@@ -125,6 +125,13 @@ fun TodayScreen(
             color = Ink.muted,
             fontSize = 11.sp
         )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = "Exercises: Free Exercise DB (Unlicense) · METs: MoveKit, CC BY 4.0 · " +
+                "Drawings: Everkinetic, CC BY-SA 4.0 · full notices in Setup",
+            color = Ink.muted,
+            fontSize = 10.sp
+        )
     }
 }
 

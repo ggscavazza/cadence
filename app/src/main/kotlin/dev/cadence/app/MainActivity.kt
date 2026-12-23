@@ -223,6 +223,9 @@ private fun SetlistApp() {
 
                 Screen.Setup -> SetupScreen(
                     profile = profile,
+                    equipmentOptions = remember(records) {
+                        index.equipmentInUse().filter { it != dev.setlist.core.Equipment.Bodyweight }
+                    },
                     onSave = { updated ->
                         profile = updated
                         store.weightKg = updated.weightKg

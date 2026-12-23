@@ -33,7 +33,12 @@ import kotlin.math.roundToInt
 
 /** What the app knows about him: weight for the energy maths, and the kit he has. */
 @Composable
-fun SetupScreen(profile: Profile, onSave: (Profile) -> Unit, onBack: () -> Unit) {
+fun SetupScreen(
+    profile: Profile,
+    equipmentOptions: List<String>,
+    onSave: (Profile) -> Unit,
+    onBack: () -> Unit
+) {
     var weight by remember { mutableStateOf(profile.weightKg) }
     var minutes by remember { mutableStateOf(profile.minutes) }
     var difficulty by remember { mutableStateOf(profile.maxDifficulty) }
@@ -92,7 +97,7 @@ fun SetupScreen(profile: Profile, onSave: (Profile) -> Unit, onBack: () -> Unit)
         Spacer(Modifier.height(4.dp))
         Text("Bodyweight is always available.", color = Ink.muted, fontSize = 11.sp)
         Spacer(Modifier.height(8.dp))
-        Store.KIT_OPTIONS.chunked(3).forEach { row ->
+        equipmentOptions.chunked(3).forEach { row ->
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.padding(bottom = 8.dp)
@@ -104,6 +109,20 @@ fun SetupScreen(profile: Profile, onSave: (Profile) -> Unit, onBack: () -> Unit)
                 }
             }
         }
+
+        Spacer(Modifier.height(20.dp))
+        SectionLabel("Data and credits")
+        Spacer(Modifier.height(6.dp))
+        Text(
+            "Exercise records: Free Exercise DB, released under the Unlicense. " +
+                "MET values and movement patterns: MoveKit, CC BY 4.0. " +
+                "Start and end drawings: Everkinetic by Greg Priday, CC BY-SA 4.0, " +
+                "recoloured and cropped by Setlist. Pictograms are Setlist's own. " +
+                "No images from Free Exercise DB are shipped. Full notices are in the " +
+                "repository at library/NOTICE.md.",
+            color = Ink.muted,
+            fontSize = 11.sp
+        )
 
         Spacer(Modifier.height(24.dp))
         PrimaryButton("Save") {
