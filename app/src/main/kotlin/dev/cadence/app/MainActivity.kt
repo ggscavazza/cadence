@@ -115,26 +115,46 @@ private fun CadenceApp() {
     val loggedToday: LoggedSession? = sessions.firstOrNull { it.day == today }
 
     // The day is assembled from the two anchors and what the training engine planned.
-    val day = remember(protocols, training, profile, version, today) {
+    // Everything adaptive comes from something the app already knows or one tap.
+    val shortNight = store.shortNightOn(today.toString())
+    val hotDay = store.hotDayOn(today.toString()) || today.monthValue in 4..6
+    val yesterdayHard = sessions.any { it.day == today.minusDays(1) && it.sets >= 8 }
+    val trainingStart = java.time.LocalTime.of(store.trainingHour, store.trainingMinute)
+    val day = remember(protocols, training, profile, version, today, shortNight, hotDay, yesterdayHard, sessions) {
         val library = protocols ?: return@remember null
         if (!library.valid) return@remember null
         val trainingWindow = session?.takeIf { !it.isEmpty }?.let {
             dev.cadence.core.TrainingWindow(
-                start = java.time.LocalTime.of(18, 0),
-                end = java.time.LocalTime.of(18, 0).plusMinutes(it.minutes.toLong()),
-                hard = it.source == dev.cadence.core.SessionSource.Program
+                start = trainingStart,
+                end = trainingStart.plusMinutes(it.minutes.toLong()),
+                hard = it.source == dev.cadence.core.SessionSource.Program || it.minutes >= 25
             )
         }
-        dev.cadence.core.DayPlanner.assemble(
+        fun assemble(missed: Int) = dev.cadence.core.DayPlanner.assemble(
             library,
             dev.cadence.core.DayInputs(
                 wake = java.time.LocalTime.of(store.wakeHour, store.wakeMinute),
                 bed = java.time.LocalTime.of(store.bedHour, store.bedMinute),
+                sunset = sunsetFor(today),
+                heat = hotDay,
+                shortNight = shortNight,
+                lateTraining = store.lateTraining,
+                yesterdayHard = yesterdayHard,
                 training = trainingWindow,
                 done = store.doneOn(today.toString()),
+                missedAnchors = missed,
                 now = java.time.LocalTime.now()
             )
         )
+        // Two passes: the first says how many anchors are already behind him, the second
+        // builds the day that follows from it.
+        val provisional = assemble(0)
+        val missed = provisional.slots.count {
+            it.role == dev.cadence.core.SlotRole.Anchor &&
+                it.start.isBefore(java.time.LocalTime.now()) &&
+                !it.done
+        }
+        assemble(missed)
     }
 
     val notificationPermission = rememberLauncherForActivityResult(
@@ -181,6 +201,16 @@ private fun CadenceApp() {
                     date = today,
                     training = session?.takeIf { !it.isEmpty },
                     version = protocols?.version ?: "",
+                    shortNight = shortNight,
+                    hotDay = hotDay,
+                    onShortNight = { on ->
+                        store.setShortNight(today.toString(), on)
+                        version += 1
+                    },
+                    onHotDay = { on ->
+                        store.setHotDay(today.toString(), on)
+                        version += 1
+                    },
                     onDone = { id ->
                         store.setDone(today.toString(), id, true)
                         version += 1
@@ -310,6 +340,28 @@ private fun CadenceApp() {
                     equipmentOptions = remember(records) {
                         index.equipmentInUse().filter { it != dev.cadence.core.Equipment.Bodyweight }
                     },
+                    trainingHour = store.trainingHour,
+                    lateTraining = store.lateTraining,
+                    wake = java.time.LocalTime.of(store.wakeHour, store.wakeMinute),
+                    bed = java.time.LocalTime.of(store.bedHour, store.bedMinute),
+                    onTrainingHour = { hour ->
+                        store.trainingHour = hour
+                        version += 1
+                    },
+                    onLateTraining = { late ->
+                        store.lateTraining = late
+                        version += 1
+                    },
+                    onWake = { time ->
+                        store.wakeHour = time.hour
+                        store.wakeMinute = time.minute
+                        version += 1
+                    },
+                    onBed = { time ->
+                        store.bedHour = time.hour
+                        store.bedMinute = time.minute
+                        version += 1
+                    },
                     onSave = { updated ->
                         profile = updated
                         store.weightKg = updated.weightKg
@@ -377,6 +429,16 @@ private fun BottomBar(current: Tab, onSelect: (Tab) -> Unit) {
             }
         }
     }
+}
+
+/**
+ * Sunset at his latitude, by month. Chennai sits at 13N, so the sun sets between
+ * about 17:45 and 18:25 through the year; the afternoon light is clamped to it.
+ */
+private fun sunsetFor(day: java.time.LocalDate): java.time.LocalTime {
+    val hours = listOf(18, 18, 18, 18, 18, 18, 18, 18, 18, 17, 17, 17)
+    val minutes = listOf(0, 5, 10, 15, 20, 25, 25, 20, 10, 55, 45, 45)
+    return java.time.LocalTime.of(hours[day.monthValue - 1], minutes[day.monthValue - 1])
 }
 
 /** Three other movements for the same job, for the swap button mid-session. */

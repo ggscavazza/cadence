@@ -78,6 +78,40 @@ class Store(context: Context) {
             prefs.edit().putInt("bedMinute", value).apply()
         }
 
+    /** When he actually trains, which is what the day schedules around. */
+    var trainingHour: Int
+        get() = prefs.getInt("trainingHour", 18)
+        set(value) {
+            prefs.edit().putInt("trainingHour", value).apply()
+        }
+
+    var trainingMinute: Int
+        get() = prefs.getInt("trainingMinute", 0)
+        set(value) {
+            prefs.edit().putInt("trainingMinute", value).apply()
+        }
+
+    /** True once he has said late training costs him sleep. */
+    var lateTraining: Boolean
+        get() = prefs.getBoolean("lateTraining", false)
+        set(value) {
+            prefs.edit().putBoolean("lateTraining", value).apply()
+        }
+
+    /** One tap in the morning. Keyed by date. */
+    fun shortNightOn(date: String): Boolean = prefs.getBoolean("shortNight:$date", false)
+
+    fun setShortNight(date: String, short: Boolean) {
+        prefs.edit().putBoolean("shortNight:$date", short).apply()
+    }
+
+    /** One tap when the day is hot, which moves the outdoor slots. */
+    fun hotDayOn(date: String): Boolean = prefs.getBoolean("hotDay:$date", false)
+
+    fun setHotDay(date: String, hot: Boolean) {
+        prefs.edit().putBoolean("hotDay:$date", hot).apply()
+    }
+
     /** Protocols marked done, keyed by date so yesterday's do not count today. */
     fun doneOn(date: String): Set<String> =
         prefs.getStringSet("done:$date", null)?.toSet() ?: emptySet()

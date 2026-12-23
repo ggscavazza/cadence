@@ -36,7 +36,15 @@ import kotlin.math.roundToInt
 fun SetupScreen(
     profile: Profile,
     equipmentOptions: List<String>,
+    trainingHour: Int,
+    lateTraining: Boolean,
+    wake: java.time.LocalTime,
+    bed: java.time.LocalTime,
     onSave: (Profile) -> Unit,
+    onTrainingHour: (Int) -> Unit,
+    onLateTraining: (Boolean) -> Unit,
+    onWake: (java.time.LocalTime) -> Unit,
+    onBed: (java.time.LocalTime) -> Unit,
     onBack: () -> Unit
 ) {
     var weight by remember { mutableStateOf(profile.weightKg) }
@@ -67,6 +75,56 @@ fun SetupScreen(
             )
             Stepper("+") { weight = (weight + 2.5).coerceAtMost(200.0) }
         }
+
+        Spacer(Modifier.height(20.dp))
+        SectionLabel("Wake and bed")
+        Spacer(Modifier.height(4.dp))
+        Text("The day is built from these two, not from the clock.", color = Ink.muted, fontSize = 11.sp)
+        Spacer(Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Wake", color = Ink.text, fontSize = 14.sp, modifier = Modifier.width(70.dp))
+            Stepper("-") { onWake(wake.minusMinutes(15)) }
+            Text(
+                text = wake.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")),
+                color = Ink.text,
+                fontSize = 18.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.width(90.dp)
+            )
+            Stepper("+") { onWake(wake.plusMinutes(15)) }
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Bed", color = Ink.text, fontSize = 14.sp, modifier = Modifier.width(70.dp))
+            Stepper("-") { onBed(bed.minusMinutes(15)) }
+            Text(
+                text = bed.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")),
+                color = Ink.text,
+                fontSize = 18.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.width(90.dp)
+            )
+            Stepper("+") { onBed(bed.plusMinutes(15)) }
+        }
+
+        Spacer(Modifier.height(20.dp))
+        SectionLabel("When you train")
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(6, 7, 8, 12, 17, 18, 19, 20).forEach { hour ->
+                Choice("$hour:00", hour == trainingHour) { onTrainingHour(hour) }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Choice(
+            if (lateTraining) "Late training costs me sleep" else "Late training is fine",
+            lateTraining
+        ) { onLateTraining(!lateTraining) }
+        Text(
+            "If it costs you sleep, a hard session is kept out of the three hours before bed.",
+            color = Ink.muted,
+            fontSize = 11.sp
+        )
 
         Spacer(Modifier.height(20.dp))
         SectionLabel("Session length")

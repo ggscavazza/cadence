@@ -131,6 +131,39 @@ class DayTest {
     }
 
     @Test
+    fun `at three in the afternoon a missed morning does not hold the card`() {
+        val afternoon = officeDay.copy(now = LocalTime.of(15, 0), done = emptySet())
+        val day = DayPlanner.assemble(library, afternoon)
+        val open = day.current
+        assertTrue(open != null, "nothing is open at 15:00")
+        assertTrue(
+            open!!.protocolId != "light.morning",
+            "the open slot at 15:00 is the morning light, which was missed hours ago"
+        )
+        assertTrue(!open.start.isBefore(LocalTime.of(13, 0)), "the open slot is at ${open.start}")
+        assertTrue(day.slots.none { it.protocolId == "light.morning" && it.prompted })
+    }
+
+    @Test
+    fun `a morning still inside its window is the open slot`() {
+        val morning = officeDay.copy(now = LocalTime.of(7, 30), done = emptySet())
+        val day = DayPlanner.assemble(library, morning)
+        assertEquals("light.morning", day.current?.protocolId)
+    }
+
+    @Test
+    fun `slots that overlap in time collide, not only slots that share a start`() {
+        val day = DayPlanner.assemble(library, officeDay)
+        val ordered = day.slots.sortedBy { it.start }
+        ordered.zipWithNext().forEach { (a, b) ->
+            assertTrue(
+                !b.start.isBefore(a.end),
+                "${a.title} (${a.start}-${a.end}) overlaps ${b.title} (${b.start}-${b.end})"
+            )
+        }
+    }
+
+    @Test
     fun `a done slot is marked done and the day moves on`() {
         val day = DayPlanner.assemble(library, officeDay.copy(done = setOf("light.morning")))
         assertTrue(slot(day, "light.morning")!!.done)

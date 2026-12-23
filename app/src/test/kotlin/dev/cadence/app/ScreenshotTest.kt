@@ -70,7 +70,7 @@ class ScreenshotTest {
         org.junit.Assert.assertTrue(bitmap!!.width > 0 && bitmap.height > 0)
     }
 
-    private fun render(name: String, content: @Composable () -> Unit) {
+    private fun render(name: String, height: Int = 2340, content: @Composable () -> Unit) {
         val controller = Robolectric.buildActivity(ScreenshotActivity::class.java).setup()
         val activity = controller.get()
         val view = ComposeView(activity).apply {
@@ -256,6 +256,10 @@ class ScreenshotTest {
                 date = today,
                 training = null,
                 version = protocols.version,
+                shortNight = false,
+                hotDay = false,
+                onShortNight = {},
+                onHotDay = {},
                 onDone = {},
                 onUndo = {},
                 onOpenProtocol = {},
@@ -286,6 +290,10 @@ class ScreenshotTest {
                 date = today,
                 training = null,
                 version = protocols.version,
+                shortNight = false,
+                hotDay = false,
+                onShortNight = {},
+                onHotDay = {},
                 onDone = {},
                 onUndo = {},
                 onOpenProtocol = {},
@@ -302,7 +310,9 @@ class ScreenshotTest {
     fun protocolSheet() {
         val protocols = dev.cadence.core.Protocols.parse(File("../protocols/protocols.json").readText())
         val protocol = protocols.byId("light.morning") ?: protocols.protocols.first()
-        render("12-protocol") { ProtocolSheet(protocol, protocols.version, onClose = {}) }
+        // Taller frame: the sheet is longer than a screen, and a card below the fold is
+        // not evidence of anything.
+        render("12-protocol", height = 4400) { ProtocolSheet(protocol, protocols.version, onClose = {}) }
     }
 
     @Test
@@ -311,7 +321,15 @@ class ScreenshotTest {
             SetupScreen(
                 profile = profile,
                 equipmentOptions = LibraryIndex(library).equipmentInUse().filter { it != "Bodyweight" },
+                trainingHour = 18,
+                lateTraining = false,
+                wake = java.time.LocalTime.of(7, 0),
+                bed = java.time.LocalTime.of(23, 0),
                 onSave = {},
+                onTrainingHour = {},
+                onLateTraining = {},
+                onWake = {},
+                onBed = {},
                 onBack = {}
             )
         }

@@ -20,6 +20,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,6 +50,10 @@ fun DayScreen(
     date: java.time.LocalDate,
     training: Session?,
     version: String,
+    shortNight: Boolean,
+    hotDay: Boolean,
+    onShortNight: (Boolean) -> Unit,
+    onHotDay: (Boolean) -> Unit,
     onDone: (String) -> Unit,
     onUndo: (String) -> Unit,
     onOpenProtocol: (String) -> Unit,
@@ -71,7 +79,7 @@ fun DayScreen(
                 letterSpacing = 2.sp
             )
             Spacer(Modifier.weight(1f))
-            TextButton(onClick = onProgress) { Text("Week", color = Ink.accent) }
+            TextButton(onClick = onProgress) { Text("Progress", color = Ink.accent) }
             TextButton(onClick = onPlans) { Text("Plans", color = Ink.muted) }
             TextButton(onClick = onSetup) { Text("Setup", color = Ink.muted) }
         }
@@ -90,7 +98,13 @@ fun DayScreen(
             lineHeight = 28.sp
         )
 
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Choice(if (shortNight) "Short night" else "Slept fine", shortNight) { onShortNight(!shortNight) }
+            Choice(if (hotDay) "Hot day" else "Normal day", hotDay) { onHotDay(!hotDay) }
+        }
+
+        Spacer(Modifier.height(14.dp))
 
         day.slots.forEach { slot ->
             when {
@@ -134,15 +148,20 @@ private fun DoneLine(slot: DaySlot, onUndo: () -> Unit) {
             Modifier
                 .size(14.dp)
                 .clip(CircleShape)
-                .background(Ink.accent),
+                .background(Ink.surfaceHigh),
             contentAlignment = Alignment.Center
         ) {
-            Text("✓", color = Ink.background, fontSize = 9.sp)
+            Text("✓", color = Ink.muted, fontSize = 9.sp)
         }
         Spacer(Modifier.width(8.dp))
-        Text(slot.title, color = Ink.muted, fontSize = 13.sp)
+        Text(
+            text = slot.title,
+            color = Ink.muted.copy(alpha = 0.55f),
+            fontSize = 13.sp,
+            textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough
+        )
         Spacer(Modifier.weight(1f))
-        Text(time(slot), color = Ink.muted, fontSize = 11.sp)
+        Text("done · ${time(slot)}", color = Ink.muted.copy(alpha = 0.55f), fontSize = 11.sp)
     }
 }
 
@@ -221,7 +240,7 @@ fun ProtocolSheet(protocol: Protocol, version: String, onClose: () -> Unit) {
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 16.dp)
     ) {
-        ScreenHeader(protocol.name, action = "Close", onAction = onClose)
+        ScreenHeader(protocol.card?.title?.takeIf { it.isNotBlank() } ?: protocol.name, action = "Close", onAction = onClose)
         Text(protocol.oneLiner, color = Ink.muted, fontSize = 13.sp)
 
         Spacer(Modifier.height(16.dp))
@@ -242,7 +261,16 @@ fun ProtocolSheet(protocol: Protocol, version: String, onClose: () -> Unit) {
         Spacer(Modifier.height(6.dp))
         Text(plainTier(protocol.evidence.tier), color = Ink.accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(4.dp))
-        Text(protocol.evidence.summary, color = Ink.text, fontSize = 13.sp)
+        // One sentence, then the argument if he asks for it: a sheet nobody finishes
+        // is clutter with good citations.
+        Text(firstSentence(protocol.evidence.summary), color = Ink.text, fontSize = 13.sp)
+        if (protocol.evidence.summary.length > firstSentence(protocol.evidence.summary).length) {
+            var why by remember { mutableStateOf(false) }
+            TextButton(onClick = { why = !why }) {
+                Text(if (why) "Less" else "Why", color = Ink.muted, fontSize = 12.sp)
+            }
+            if (why) Text(protocol.evidence.summary, color = Ink.muted, fontSize = 12.sp)
+        }
 
         protocol.evidence.papers.forEach { paper ->
             Spacer(Modifier.height(10.dp))
@@ -307,6 +335,12 @@ fun ProtocolSheet(protocol: Protocol, version: String, onClose: () -> Unit) {
         )
         Spacer(Modifier.height(24.dp))
     }
+}
+
+/** The first sentence of a paragraph, which is the part a person actually reads. */
+private fun firstSentence(text: String): String {
+    val end = text.indexOf(". ")
+    return if (end <= 0) text else text.substring(0, end + 1)
 }
 
 private fun plainTier(tier: String): String = when (tier) {

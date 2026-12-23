@@ -60,7 +60,7 @@ data class Day(
     val minimal: Boolean
 ) {
     val prompts: List<DaySlot> get() = slots.filter { it.prompted }
-    val current: DaySlot? get() = slots.firstOrNull { !it.done && it.prompted }
+    val current: DaySlot? get() = slots.filter { !it.done && it.prompted }.minByOrNull { it.start }
     val upcoming: List<DaySlot> get() = slots.filter { !it.done }
 }
 
@@ -97,7 +97,7 @@ object DayPlanner {
         add(
             "light.morning",
             inputs.wake.plusMinutes(5),
-            inputs.wake.plusMinutes(5 + lightMinutes(inputs)),
+            inputs.wake.plusMinutes(5 + lightMinutes(library, inputs)),
             SlotRole.Anchor
         )
 
@@ -163,7 +163,10 @@ object DayPlanner {
         val ordered = candidates
             .sortedWith(compareBy({ it.start }, { it.role.ordinal }))
             .fold(mutableListOf<DaySlot>()) { kept, candidate ->
-                val clash = kept.firstOrNull { it.start == candidate.start }
+                val clash = kept.firstOrNull { existing ->
+                    candidate.start < existing.end && existing.start < candidate.end ||
+                        existing.start == candidate.start
+                }
                 when {
                     clash == null -> kept += candidate
                     candidate.role.ordinal < clash.role.ordinal -> {
@@ -209,16 +212,20 @@ object DayPlanner {
         }
         val morning = promptable.firstOrNull { it.protocolId == "light.morning" }
         val evening = promptable.firstOrNull { it.protocolId == "light.evening-dim" }
-        // The open slot is the next one that has not started yet, or the last one
-        // that has, never something that ended hours ago.
-        val current = promptable.firstOrNull { slot ->
-            !slot.done && !slot.start.isBefore(inputs.now) &&
-                slot.protocolId != morning?.protocolId && slot.protocolId != evening?.protocolId
-        } ?: promptable.lastOrNull { slot ->
-            !slot.done && slot.start.isBefore(inputs.now) &&
-                slot.protocolId != morning?.protocolId && slot.protocolId != evening?.protocolId
+        // The open slot is the earliest undone slot that is due now or next. A morning
+        // that was missed collapses instead of holding the card all day: at three in the
+        // afternoon the screen shows what is actually due, not what is already gone.
+        val undone = promptable.filter { !it.done }
+        val upcoming = undone.filter { !it.start.isBefore(inputs.now) }
+        val current = upcoming.firstOrNull()
+            ?: undone.lastOrNull()
+        val morningStillRelevant = morning != null && !morning.done &&
+            minutesBetween(inputs.wake, inputs.now) <= 120
+        val chosen = buildSet {
+            current?.let { add(it.protocolId) }
+            if (morningStillRelevant) add(morning!!.protocolId)
+            evening?.let { if (!it.done) add(it.protocolId) }
         }
-        val chosen = listOfNotNull(morning, current, evening).map { it.protocolId }.toSet()
         val capped = slots.map { it.copy(prompted = it.protocolId in chosen) }
         return Day(capped, sentence(inputs), minimal = false)
     }
@@ -241,8 +248,16 @@ object DayPlanner {
         return "$start. $what"
     }
 
-    /** Light minutes for the sky, in the library's own numbers. */
-    private fun lightMinutes(inputs: DayInputs): Long = if (inputs.heat) 10 else 10
+    /**
+     * Light minutes from the library's own duration for a clear sky, which is the
+     * ordinary case. Cloud and overcast numbers are in the library for a later pass;
+     * the app has no weather source to choose between them yet.
+     */
+    private fun lightMinutes(library: ProtocolLibrary, inputs: DayInputs): Long {
+        val durations = library.byId("light.morning")?.practice?.durationMin
+        val minutes = durations?.first ?: 10
+        return minutes.toLong()
+    }
 
     private fun bedtime(inputs: DayInputs, offsetMinutes: Int): LocalTime = inputs.bed.plusMinutes(offsetMinutes.toLong())
 
