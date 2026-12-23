@@ -405,6 +405,84 @@ class ScreenshotTest {
     }
 
     @Test
+    fun whatDidNotFit() {
+        // A short day with a long session he set: the app must say so and offer the move.
+        val protocols = dev.cadence.core.Protocols.parse(File("../protocols/protocols.json").readText())
+        val day = dev.cadence.core.DayPlanner.assemble(
+            protocols,
+            dev.cadence.core.DayInputs(
+                wake = java.time.LocalTime.of(18, 0),
+                bed = java.time.LocalTime.of(23, 0),
+                now = java.time.LocalTime.of(18, 30),
+                sunset = java.time.LocalTime.of(17, 49),
+                training = dev.cadence.core.TrainingWindow(
+                    java.time.LocalTime.of(20, 0),
+                    java.time.LocalTime.of(22, 0),
+                    hard = true
+                )
+            )
+        )
+        render("16-conflict", height = 2600) {
+            DayScreen(
+                day = day,
+                date = today,
+                now = java.time.LocalTime.of(18, 30),
+                training = null,
+                version = protocols.version,
+                shortNight = false,
+                hotDay = false,
+                onShortNight = {},
+                onHotDay = {},
+                onDone = {},
+                onUndo = {},
+                onOpenProtocol = {},
+                onStartTraining = {},
+                onPlans = {},
+                onProgress = {},
+                onLibrary = {},
+                onSetup = {},
+                onMoveTrainingEarlier = {}
+            )
+        }
+    }
+
+    @Test
+    fun firstRunWithoutALocation() {
+        // No sunset: the day says its light times are defaults.
+        val protocols = dev.cadence.core.Protocols.parse(File("../protocols/protocols.json").readText())
+        val day = dev.cadence.core.DayPlanner.assemble(
+            protocols,
+            dev.cadence.core.DayInputs(
+                wake = java.time.LocalTime.of(7, 0),
+                bed = java.time.LocalTime.of(23, 0),
+                now = java.time.LocalTime.of(9, 0),
+                sunset = null
+            )
+        )
+        render("17-defaults") {
+            DayScreen(
+                day = day,
+                date = today,
+                now = java.time.LocalTime.of(9, 0),
+                training = null,
+                version = protocols.version,
+                shortNight = false,
+                hotDay = false,
+                onShortNight = {},
+                onHotDay = {},
+                onDone = {},
+                onUndo = {},
+                onOpenProtocol = {},
+                onStartTraining = {},
+                onPlans = {},
+                onProgress = {},
+                onLibrary = {},
+                onSetup = {}
+            )
+        }
+    }
+
+    @Test
     fun protocolSheet() {
         val protocols = dev.cadence.core.Protocols.parse(File("../protocols/protocols.json").readText())
         val protocol = protocols.byId("light.morning") ?: protocols.protocols.first()

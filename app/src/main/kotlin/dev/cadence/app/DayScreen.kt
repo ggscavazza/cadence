@@ -62,6 +62,8 @@ fun DayScreen(
     onProgress: () -> Unit,
     onLibrary: () -> Unit,
     onSetup: () -> Unit,
+    /** Shift the session he set earlier, for when it does not fit. */
+    onMoveTrainingEarlier: () -> Unit = {},
     /** Where the clock is now, so the open card can say "now" only when it is now. */
     now: java.time.LocalTime = java.time.LocalTime.NOON
 ) {
@@ -106,6 +108,33 @@ fun DayScreen(
             Choice(if (hotDay) "Hot day" else "Normal day", hotDay) { onHotDay(!hotDay) }
         }
 
+        // A slot that did not fit is said out loud. A silent drop looks like the app lost
+        // the setting he made.
+        if (day.unplacedTitles.isNotEmpty()) {
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = "These did not fit today: ${day.unplacedTitles.joinToString()}. " +
+                    "Nothing is lost; the rest of the day still stands.",
+                color = Ink.warn,
+                fontSize = 13.sp
+            )
+            if ("train.timing" in day.unplaced) {
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Choice("Move the session 30 minutes earlier", false) { onMoveTrainingEarlier() }
+                }
+            }
+        }
+
+        if (day.usingDefaultLightTimes) {
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = "Light times are defaults until the app knows today's sunset. Setup can read your location.",
+                color = Ink.muted,
+                fontSize = 12.sp
+            )
+        }
+
         // Stated up front, where he will see it, not after thirteen closed rows. Two
         // different facts, so two different sentences: a day he finished, and a day whose
         // windows closed under him. Telling a man who did nothing that the day is done is
@@ -114,7 +143,7 @@ fun DayScreen(
             Spacer(Modifier.height(10.dp))
             Text(
                 text = if (day.everythingDone) {
-                    "Done for today. Everything the day asked for is ticked."
+                    "Done for today. Everything the day asked for is done."
                 } else {
                     "The windows have closed for today. Nothing more is asked of you; tomorrow starts fresh."
                 },

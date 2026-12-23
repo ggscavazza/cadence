@@ -438,4 +438,128 @@ class DayTest {
         assertEquals(day.wanted, day.slots.size + day.unplaced.size, "a slot vanished without being reported")
     }
 
+    @Test
+    fun `every combination of anchors, sunset and session stays coherent`() {
+        val wakes = listOf(5 to 0, 6 to 0, 7 to 0, 8 to 30, 9 to 0, 10 to 0)
+        val beds = listOf(21 to 0, 22 to 0, 22 to 30, 23 to 0, 23 to 30, 0 to 0, 0 to 30, 1 to 0, 1 to 30, 2 to 0)
+        val sunsets = listOf(LocalTime.of(17, 45), null)
+        val sessions = listOf<dev.cadence.core.TrainingWindow?>(
+            null,
+            TrainingWindow(LocalTime.of(20, 0), LocalTime.of(21, 0), hard = true)
+        )
+        var combinations = 0
+        for ((wakeHour, wakeMinute) in wakes) {
+            for ((bedHour, bedMinute) in beds) {
+                for (sunset in sunsets) {
+                    for (session in sessions) {
+                        combinations++
+                        val wake = LocalTime.of(wakeHour, wakeMinute)
+                        val bed = LocalTime.of(bedHour, bedMinute)
+                        val day = DayPlanner.assemble(
+                            library,
+                            officeDay.copy(
+                                wake = wake,
+                                bed = bed,
+                                sunset = sunset,
+                                training = session,
+                                now = wake.plusHours(3)
+                            )
+                        )
+                        val label = "wake $wake bed $bed sunset $sunset session ${session?.start}"
+                        val starts = day.slots.map { it.startMinute }
+                        assertEquals(starts.distinct().size, starts.size, "$label: two slots share a minute: " +
+                            day.slots.joinToString { "${it.protocolId}@${it.start}" })
+                        assertEquals(starts.sorted(), starts, "$label: slots are not in time order")
+                        assertEquals(
+                            day.wanted,
+                            day.slots.size + day.unplaced.size,
+                            "$label: ${day.wanted} wanted, ${day.slots.size} placed, unplaced ${day.unplaced}"
+                        )
+                        val bedMinute = day.absolute(bed)
+                        day.slots.forEach { slot ->
+                            assertTrue(
+                                slot.startMinute >= day.wakeMinute,
+                                "$label: ${slot.protocolId} starts at ${slot.start}, before the $wake wake"
+                            )
+                            assertTrue(
+                                slot.endMinute <= bedMinute,
+                                "$label: ${slot.protocolId} ends at ${slot.end}, after the $bed bedtime"
+                            )
+                        }
+                        assertTrue(
+                            day.slots.any { it.protocolId == "food.window" },
+                            "$label: the eating window was dropped"
+                        )
+                        if (session != null) {
+                            assertTrue(
+                                day.slots.any { it.protocolId == "train.timing" },
+                                "$label: the session he set was not placed at all: unplaced ${day.unplaced}"
+                            )
+                        }
+                        if (bedMinute - day.wakeMinute >= 12 * 60 && session == null) {
+                            assertEquals(emptyList(), day.unplaced, "$label: a full day dropped ${day.unplaced}")
+                        }
+                    }
+                }
+            }
+        }
+        assertTrue(combinations >= 200, "the grid only covered $combinations combinations")
+    }
+
+    @Test
+    fun `his session outranks the evening light`() {
+        val day = DayPlanner.assemble(
+            library,
+            officeDay.copy(
+                wake = LocalTime.of(7, 0),
+                bed = LocalTime.of(22, 0),
+                training = TrainingWindow(LocalTime.of(20, 0), LocalTime.of(21, 0), hard = true),
+                now = LocalTime.of(9, 0)
+            )
+        )
+        val session = day.slots.firstOrNull { it.protocolId == "train.timing" }
+        assertTrue(session != null, "the session was not placed: unplaced ${day.unplaced}")
+        assertEquals(LocalTime.of(20, 0), session!!.start, "the session moved off the hour he chose")
+        val light = day.slots.firstOrNull { it.protocolId == "light.evening-dim" }
+        assertTrue(light != null, "the evening light vanished instead of moving: unplaced ${day.unplaced}")
+        assertTrue(
+            light!!.startMinute != session.startMinute,
+            "the light and the session are on the same minute"
+        )
+    }
+
+    @Test
+    fun `a late session with no room in front of it is reported, not hidden`() {
+        // A five-hour day: the session cannot fit anywhere.
+        val day = DayPlanner.assemble(
+            library,
+            officeDay.copy(
+                wake = LocalTime.of(18, 0),
+                bed = LocalTime.of(23, 0),
+                training = TrainingWindow(LocalTime.of(20, 0), LocalTime.of(22, 0), hard = true),
+                now = LocalTime.of(18, 30)
+            )
+        )
+        val placed = day.slots.any { it.protocolId == "train.timing" }
+        val reported = "train.timing" in day.unplaced
+        assertTrue(
+            placed || reported,
+            "the session is neither placed nor reported: placed=$placed unplaced=${day.unplaced}"
+        )
+        assertEquals(day.wanted, day.slots.size + day.unplaced.size, "a slot vanished without being reported")
+    }
+
+    @Test
+    fun `with no sunset the day still has its light and its eating window`() {
+        val day = DayPlanner.assemble(library, officeDay.copy(sunset = null))
+        assertTrue(day.usingDefaultLightTimes, "the day does not say it used default light times")
+        assertTrue(
+            day.slots.any { it.protocolId == "light.afternoon" },
+            "the afternoon light was dropped with no sunset: ${day.slots.map { it.protocolId }}"
+        )
+        assertTrue(day.slots.any { it.protocolId == "food.window" }, "the eating window was dropped")
+        val withSunset = DayPlanner.assemble(library, officeDay.copy(sunset = LocalTime.of(17, 45)))
+        assertTrue(!withSunset.usingDefaultLightTimes, "a day with a real sunset claims to be using defaults")
+    }
+
 }
