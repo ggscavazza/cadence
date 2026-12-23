@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "library_version": "2026.12.23.11",
+  "library_version": "2026.12.23.15",
   "generated": "2026-12-23",
   "title": "Setlist protocol library",
   "subject": "Andrew Huberman's published behavioural protocols, as sources rather than as advice",
@@ -206,7 +206,14 @@
       "deviation_from_source": {
         "applies": true,
         "note": "His published durations differ by source; the app uses the Daily Blueprint's numbers as the default. A missed morning is replaced the same day, not doubled the next, which departs from his instruction."
-      }
+      },
+      "contraindications": [
+        {
+          "condition": "eye_condition",
+          "action": "ask_a_clinician",
+          "note": "With a retinal or photosensitivity condition, ask before using bright light deliberately."
+        }
+      ]
     },
     {
       "id": "light.afternoon",
@@ -838,7 +845,14 @@
         "experiment"
       ],
       "conflicts": [],
-      "conflict_note": "If you train first thing in the morning, caffeine before training is fine; the delay is a preference, not a rule."
+      "conflict_note": "If you train first thing in the morning, caffeine before training is fine; the delay is a preference, not a rule.",
+      "contraindications": [
+        {
+          "condition": "panic_disorder",
+          "action": "skip",
+          "note": "If caffeine triggers panic, do not optimise the timing."
+        }
+      ]
     },
     {
       "id": "caffeine.cutoff",
@@ -963,7 +977,24 @@
       "deviation_from_source": {
         "applies": true,
         "note": "The app computes a cut-off from bedtime at ten hours (eight for people who say eight works). That is a synthesis of three published versions (8-10 hours, 100mg after 4pm, 10-12 hours), not a rule he states in that form."
-      }
+      },
+      "contraindications": [
+        {
+          "condition": "pregnancy",
+          "action": "ask_a_clinician",
+          "note": "Caffeine limits in pregnancy are a clinical question."
+        },
+        {
+          "condition": "panic_disorder",
+          "action": "skip",
+          "note": "If caffeine triggers panic, the timing is not the problem; less or none is."
+        },
+        {
+          "condition": "blood_pressure_medication",
+          "action": "ask_a_clinician",
+          "note": "Caffeine transiently raises blood pressure."
+        }
+      ]
     },
     {
       "id": "sleep.alcohol",
@@ -1052,7 +1083,14 @@
         "optional",
         "substance_timing"
       ],
-      "conflicts": []
+      "conflicts": [],
+      "contraindications": [
+        {
+          "condition": "alcohol_dependence",
+          "action": "skip",
+          "note": "A timing rule is not a tool for someone with a drinking problem, and the app has nothing to offer there."
+        }
+      ]
     },
     {
       "id": "food.window",
@@ -1090,12 +1128,18 @@
       },
       "evidence": {
         "tier": "plausible",
-        "summary": "Wehrens 2017: 10 healthy young men, a 13-day protocol, meals shifted by five hours. Peripheral clock markers shifted; the master clock markers, melatonin and cortisol, did not, and the authors report no change in subjective or actigraphic sleep. Time-restricted eating trials show modest weight and metabolic effects, much of it from eating fewer calories. So meal timing entrains peripheral clocks, and the sleep claim is thinner than the clock claim.",
+        "summary": "Wehrens 2017: 10 healthy young men, a 13-day protocol, meals shifted by five hours. Peripheral clock markers shifted; the master clock markers, melatonin and cortisol, did not, and the authors report no change in subjective or actigraphic sleep. The closest direct test of the sleep claim, a crossover trial moving dinner from five hours to one hour before bed, found sleep stages similar with small spectral shifts. So meal timing entrains peripheral clocks, and the sleep claim is weaker than the clock claim.",
         "papers": [
           {
             "citation": "Wehrens SMT et al., Meal Timing Regulates the Human Circadian System, Current Biology, 2017",
             "note": "cited in the Sleep Toolkit show notes",
             "key": "wehrens-2017"
+          },
+          {
+            "citation": "Effects of Dinner Timing on Sleep Stage Distribution and EEG Power Spectrum in Healthy Volunteers, Nature and Science of Sleep, 2021",
+            "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8131073/",
+            "note": "randomised crossover, 20 adults, dinner five hours versus one hour before bed: sleep stages similar, with small early spectral shifts that reversed later in the night",
+            "key": "dinner-timing-2021"
           }
         ],
         "claim_tiers": [
@@ -1106,7 +1150,7 @@
           {
             "claim": "Eating late worsens sleep",
             "tier": "thin",
-            "note": "Not found in the study this entry cites; it is his inference and needs a different source."
+            "note": "The two studies cited here measured sleep directly: Wehrens recorded subjective and actigraphic sleep over a 13-day protocol with meals shifted five hours, and the crossover trial ran polysomnography with dinner five hours versus one hour before bed. Neither found a material change in sleep."
           }
         ]
       },
@@ -1153,7 +1197,24 @@
         "zero_cost",
         "metabolic"
       ],
-      "conflicts": []
+      "conflicts": [],
+      "contraindications": [
+        {
+          "condition": "pregnancy",
+          "action": "ask_a_clinician",
+          "note": "Restricting the eating window is not recommended in pregnancy without clinical advice."
+        },
+        {
+          "condition": "eating_disorder_history",
+          "action": "skip",
+          "note": "Time-restricted eating can reinforce restriction; this is not a tool for anyone with that history."
+        },
+        {
+          "condition": "diabetes_medication",
+          "action": "ask_a_clinician",
+          "note": "Changing meal timing on glucose-lowering medication needs clinical supervision."
+        }
+      ]
     },
     {
       "id": "food.post-meal-walk",
@@ -1335,7 +1396,14 @@
         "outdoor",
         "circadian"
       ],
-      "conflicts": []
+      "conflicts": [],
+      "contraindications": [
+        {
+          "condition": "cardiovascular_disease",
+          "action": "ask_a_clinician",
+          "note": "New or increased exercise after a cardiac event needs clinical advice."
+        }
+      ]
     },
     {
       "id": "cold.exposure",
@@ -1458,7 +1526,24 @@
         "requires_water"
       ],
       "conflicts": [],
-      "conflict_note": "Do not follow a resistance session within four hours; wait six to eight hours, or do the cold first."
+      "conflict_note": "Do not follow a resistance session within four hours; wait six to eight hours, or do the cold first.",
+      "contraindications": [
+        {
+          "condition": "cardiovascular_disease",
+          "action": "ask_a_clinician",
+          "note": "Cold shock puts sudden load on the heart; get clearance before deliberate cold."
+        },
+        {
+          "condition": "pregnancy",
+          "action": "ask_a_clinician",
+          "note": "No safety data for deliberate cold immersion in pregnancy."
+        },
+        {
+          "condition": "blood_pressure_medication",
+          "action": "ask_a_clinician",
+          "note": "Some blood-pressure medicines change how the body handles cold and heat."
+        }
+      ]
     },
     {
       "id": "train.timing",
@@ -1531,7 +1616,9 @@
           "key": "page-ask-exercise-timing"
         }
       ],
-      "safety": [],
+      "safety": [
+        "If you have a heart condition or have had a cardiac event, get clearance before changing training intensity or timing."
+      ],
       "if_missed": {
         "action": "double_up_later_in_week",
         "message": "Missed the session. Move it later in the week rather than stacking two hard days.",
@@ -1547,7 +1634,14 @@
         "movement",
         "coordination_with_training_engine"
       ],
-      "conflicts": []
+      "conflicts": [],
+      "contraindications": [
+        {
+          "condition": "cardiovascular_disease",
+          "action": "ask_a_clinician",
+          "note": "Training after a cardiac event needs clinical advice, whatever the time of day."
+        }
+      ]
     },
     {
       "id": "travel.jetlag",
@@ -1661,8 +1755,15 @@
       },
       "evidence": {
         "tier": "thin",
-        "summary": "The 90-minute ultradian claim is a weak extrapolation from sleep-cycle and arousal research; there is no strong evidence that a 90-minute block beats a 50-minute one. What is supported is that time-boxed focus with breaks and a warm-up helps people start and sustain attention. Treat the block length as a workable default, not a biological law.",
-        "papers": []
+        "summary": "The 90-minute ultradian claim does not survive the direct test: 60 people measured every ten minutes for nine hours showed no significant 90-minute periodicity in cognitive performance, and the author attributes earlier positive reports to statistical method. What is supported is that time-boxed focus with a warm-up and a real break helps people start and sustain attention. Treat the block length as a workable default, not a biological law.",
+        "papers": [
+          {
+            "citation": "Neubauer AC, Ultradian rhythms in cognitive performance: no evidence for a 1.5-h rhythm, 1995",
+            "url": "https://pubmed.ncbi.nlm.nih.gov/7669837/",
+            "note": "60 people tested every 10 minutes for nine hours; no significant 90-minute periodicity in any measure, and the author argues earlier positive reports came from less conservative statistics",
+            "key": "neubauer-1995"
+          }
+        ]
       },
       "sources": [
         {
@@ -2083,7 +2184,9 @@
           "key": "page-daily-blueprint"
         }
       ],
-      "safety": [],
+      "safety": [
+        "If breath-focused practice makes you more anxious rather than less, stop; it is not for everyone."
+      ],
       "if_missed": {
         "action": "offer_two_minutes",
         "message": "Skipped. Two minutes still counts today.",
@@ -2099,7 +2202,14 @@
         "zero_cost",
         "evening"
       ],
-      "conflicts": []
+      "conflicts": [],
+      "contraindications": [
+        {
+          "condition": "panic_disorder",
+          "action": "ask_a_clinician",
+          "note": "Breath-focused practice can heighten awareness of breathing; some people find it uncomfortable."
+        }
+      ]
     },
     {
       "id": "breath.box",
@@ -2179,7 +2289,14 @@
         "optional",
         "weekly"
       ],
-      "conflicts": []
+      "conflicts": [],
+      "contraindications": [
+        {
+          "condition": "panic_disorder",
+          "action": "skip",
+          "note": "Breath-holds can provoke anxiety; skip them."
+        }
+      ]
     },
     {
       "id": "stress.panoramic",
@@ -2665,6 +2782,123 @@
     "by_verified": {
       "abstract_read": 5
     },
-    "sentence": "Of 23 numbers in this library, 15 are Huberman's judgement rather than tested, 5 rest on a study, all read at abstract level, and 3 are ours."
+    "sentence": "Of 23 numbers in this library, 15 are Huberman's judgement rather than tested, 5 rest on a study, all read at abstract level, and 3 are ours.",
+    "groups": {
+      "his_heuristic": [
+        {
+          "protocol_id": "breath.box",
+          "field": "duration_min"
+        },
+        {
+          "protocol_id": "breath.sigh",
+          "field": "duration_min"
+        },
+        {
+          "protocol_id": "caffeine.cutoff",
+          "field": "window_min"
+        },
+        {
+          "protocol_id": "caffeine.delay",
+          "field": "window_min"
+        },
+        {
+          "protocol_id": "cold.exposure",
+          "field": "duration_min"
+        },
+        {
+          "protocol_id": "cold.exposure",
+          "field": "per_week_minutes"
+        },
+        {
+          "protocol_id": "focus.block",
+          "field": "duration_min"
+        },
+        {
+          "protocol_id": "focus.block",
+          "field": "window_min"
+        },
+        {
+          "protocol_id": "food.post-meal-walk",
+          "field": "duration_min"
+        },
+        {
+          "protocol_id": "food.window",
+          "field": "window_min"
+        },
+        {
+          "protocol_id": "light.morning",
+          "field": "duration_min"
+        },
+        {
+          "protocol_id": "light.morning",
+          "field": "window_min"
+        },
+        {
+          "protocol_id": "move.morning",
+          "field": "window_min"
+        },
+        {
+          "protocol_id": "rest.nsdr",
+          "field": "duration_min"
+        },
+        {
+          "protocol_id": "sleep.alcohol",
+          "field": "window_min"
+        }
+      ],
+      "app_default": [
+        {
+          "protocol_id": "light.afternoon",
+          "field": "duration_min"
+        },
+        {
+          "protocol_id": "move.morning",
+          "field": "duration_min"
+        },
+        {
+          "protocol_id": "stress.panoramic",
+          "field": "duration_min"
+        }
+      ],
+      "within_tested_range": [
+        {
+          "protocol_id": "food.post-meal-walk",
+          "field": "window_min"
+        },
+        {
+          "protocol_id": "sleep.winddown",
+          "field": "duration_min"
+        },
+        {
+          "protocol_id": "sleep.winddown",
+          "field": "window_min"
+        }
+      ],
+      "tested": [
+        {
+          "protocol_id": "breath.cyclic-sighing",
+          "field": "duration_min"
+        },
+        {
+          "protocol_id": "focus.meditation",
+          "field": "duration_min"
+        }
+      ]
+    }
+  },
+  "condition_vocabulary": {
+    "note": "The only conditions the library is allowed to route. Each carries an action, and the action is always 'ask a clinician' or 'skip', never a diagnosis or a dose change.",
+    "conditions": [
+      "pregnancy",
+      "cardiovascular_disease",
+      "blood_pressure_medication",
+      "diabetes_medication",
+      "eating_disorder_history",
+      "panic_disorder",
+      "alcohol_dependence",
+      "sleep_apnoea",
+      "eye_condition",
+      "heat_illness_history"
+    ]
   }
 }
