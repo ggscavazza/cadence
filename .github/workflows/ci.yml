@@ -26,6 +26,11 @@ jobs:
       # Caches the distribution and the dependency cache. Without gradle-version it uses the
       # wrapper committed in this repo, so CI runs the same Gradle a fresh clone does.
       - uses: gradle/actions/setup-gradle@v4
+      # The wrapper fetches and checksum-verifies its distribution on a cache miss. Naming that
+      # step keeps a CDN failure or a checksum mismatch off the step that runs the work, where it
+      # would read as a test failure. Costs nothing once the distribution is cached.
+      - name: Set up the Gradle wrapper
+        run: ./gradlew --version
       # Includes the start-path CPU budget, which prints every step's median.
       - name: Core tests
         run: ./gradlew :core:test --stacktrace
@@ -48,6 +53,11 @@ jobs:
       # Caches the distribution and the dependency cache. Without gradle-version it uses the
       # wrapper committed in this repo, so CI runs the same Gradle a fresh clone does.
       - uses: gradle/actions/setup-gradle@v4
+      # The wrapper fetches and checksum-verifies its distribution on a cache miss. Naming that
+      # step keeps a CDN failure or a checksum mismatch off the step that runs the work, where it
+      # would read as a test failure. Costs nothing once the distribution is cached.
+      - name: Set up the Gradle wrapper
+        run: ./gradlew --version
       - name: Render every screen
         run: ./gradlew :app:testDebugUnitTest --tests "dev.cadence.app.ScreenshotTest" --stacktrace
       - uses: actions/upload-artifact@v4
@@ -115,6 +125,11 @@ jobs:
       # Caches the distribution and the dependency cache. Without gradle-version it uses the
       # wrapper committed in this repo, so CI runs the same Gradle a fresh clone does.
       - uses: gradle/actions/setup-gradle@v4
+      # The wrapper fetches and checksum-verifies its distribution on a cache miss. Naming that
+      # step keeps a CDN failure or a checksum mismatch off the step that runs the work, where it
+      # would read as a test failure. Costs nothing once the distribution is cached.
+      - name: Set up the Gradle wrapper
+        run: ./gradlew --version
       - name: Build the release APK
         # Unsigned on purpose: this job measures size, and the signed build is its own job.
         run: ./gradlew :app:assembleRelease -PallowUnsigned=true --stacktrace
@@ -154,6 +169,11 @@ jobs:
       # Caches the distribution and the dependency cache. Without gradle-version it uses the
       # wrapper committed in this repo, so CI runs the same Gradle a fresh clone does.
       - uses: gradle/actions/setup-gradle@v4
+      # The wrapper fetches and checksum-verifies its distribution on a cache miss. Naming that
+      # step keeps a CDN failure or a checksum mismatch off the step that runs the work, where it
+      # would read as a test failure. Costs nothing once the distribution is cached.
+      - name: Set up the Gradle wrapper
+        run: ./gradlew --version
       # The four signing values come from repository secrets. If they are missing this job
       # fails rather than building an unsigned or debug-signed release: a release that
       # quietly falls back is how an update stops installing over the last one.
