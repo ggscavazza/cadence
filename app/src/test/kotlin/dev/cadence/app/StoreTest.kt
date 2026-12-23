@@ -1,12 +1,19 @@
 package dev.cadence.app
 
+import android.Manifest
+import android.location.Location
+import android.location.LocationManager
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowApplication
+import java.time.LocalDate
 
 /**
  * What the store writes down. The privacy sentence next to the location button is only
@@ -48,4 +55,54 @@ class StoreTest {
         store.forgetSunset("2026-12-23")
         assertNull(store.sunsetOn("2026-12-23"))
     }
+    @Test
+    fun `a launch with a known fix works out the sunset without anyone tapping the button`() {
+        val app = ApplicationProvider.getApplicationContext<android.app.Application>()
+        ShadowApplication::class.java.cast(shadowOf(app))
+        shadowOf(app).grantPermissions(Manifest.permission.ACCESS_COARSE_LOCATION)
+
+        val manager = app.getSystemService(android.content.Context.LOCATION_SERVICE) as LocationManager
+        val chennai = Location(LocationManager.NETWORK_PROVIDER).apply {
+            latitude = 13.0827
+            longitude = 80.2707
+            accuracy = 100f
+            time = System.currentTimeMillis()
+        }
+        shadowOf(manager).setLastKnownLocation(LocationManager.NETWORK_PROVIDER, chennai)
+
+        val store = Store(app)
+        val date = LocalDate.parse("2026-12-23")
+        assertNull("the store already had a sunset", store.sunsetOn(date.toString()))
+
+        // This is what the app does at launch now, with no tap anywhere.
+        val sunset = Sunset.forToday(store, app, date)
+
+        assertTrue("no sunset was worked out from the fix", sunset != null)
+        // Chennai on 23 December sets at about 17:49; three minutes is the tolerance the
+        // solar tests use, so it is the tolerance here too.
+        val stored = store.sunsetOn(date.toString())
+        assertTrue(
+            "the stored sunset is $stored, not within three minutes of 17:49",
+            Math.abs(stored!! - (17 * 60 + 49)) <= 3
+        )
+        assertTrue(
+            "the worked-out sunset is not the one stored",
+            sunset!!.hour * 60 + sunset.minute == store.sunsetOn(date.toString())
+        )
+        val keys = app.getSharedPreferences("cadence", android.content.Context.MODE_PRIVATE).all.keys
+        assertTrue(
+            "a coordinate reached the store: $keys",
+            keys.none { it.lowercase().let { k -> k.contains("lat") || k.contains("lon") || k.contains("place") } }
+        )
+    }
+
+    @Test
+    fun `with no permission nothing is worked out and nothing is stored`() {
+        val app = ApplicationProvider.getApplicationContext<android.app.Application>()
+        val store = Store(app)
+        val date = LocalDate.parse("2026-12-23")
+        assertNull(Sunset.forToday(store, app, date))
+        assertNull(store.sunsetOn(date.toString()))
+    }
+
 }

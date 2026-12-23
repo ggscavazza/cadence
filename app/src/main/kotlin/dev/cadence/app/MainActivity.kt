@@ -129,25 +129,20 @@ private fun CadenceApp() {
     }
     val loggedToday: LoggedSession? = sessions.firstOrNull { it.day == today }
 
-    val sunset = remember(version, today) {
-        store.sunsetOn(today.toString())?.let { java.time.LocalTime.of(it / 60, it % 60) }
+    // Worked out at launch from whatever fix the phone already has, then remembered as a
+    // time. Tapping the button in Setup only bumps the version to recompute it.
+    var sunset by remember(today) {
+        mutableStateOf(store.sunsetOn(today.toString())?.let { java.time.LocalTime.of(it / 60, it % 60) })
+    }
+    LaunchedEffect(version, today) {
+        dev.cadence.app.Sunset.forToday(store, context, today)?.let { sunset = it }
     }
     val locationPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) {
-            // The fix is used here and thrown away: only the minute it implies is kept.
-            lastFix(context)?.let { (latitude, longitude) ->
-                dev.cadence.core.Sun.sunset(
-                    today,
-                    latitude,
-                    longitude,
-                    java.time.ZoneId.systemDefault()
-                )?.let { at ->
-                    store.setSunset(today.toString(), at.hour * 60 + at.minute)
-                    version += 1
-                }
-            }
+            // The fix is used by Sunset and thrown away: only the minute it implies is kept.
+            if (granted) version += 1
         }
     }
 
@@ -497,21 +492,6 @@ private fun BottomBar(current: Tab, onSelect: (Tab) -> Unit) {
             }
         }
     }
-}
-
-/** The last fix the phone already has, if he has granted coarse location. */
-private fun lastFix(context: Context): Pair<Double, Double>? {
-    val granted = ContextCompat.checkSelfPermission(
-        context, Manifest.permission.ACCESS_COARSE_LOCATION
-    ) == PackageManager.PERMISSION_GRANTED
-    if (!granted) return null
-    return runCatching {
-        val manager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
-        val fix = manager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
-            ?: manager.getLastKnownLocation(LocationManager.PASSIVE_PROVIDER)
-            ?: manager.getLastKnownLocation(LocationManager.GPS_PROVIDER)
-        fix?.let { it.latitude to it.longitude }
-    }.getOrNull()
 }
 
 /** Three other movements for the same job, for the swap button mid-session. */
