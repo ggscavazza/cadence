@@ -34,9 +34,36 @@ android {
         jvmTarget = "17"
     }
 
+    // Release signing comes from the environment or -P properties, never from a committed file.
+    // A release build without all four fails rather than shipping an unsigned or debug-signed
+    // APK, because a build that quietly falls back is how an update stops installing over the
+    // last one. -PallowUnsigned=true is the single explicit way to ask for an unsigned build,
+    // and only the size gate uses it.
+    val keystorePath = (findProperty("CADENCE_KEYSTORE") as String?) ?: System.getenv("CADENCE_KEYSTORE")
+    val keystorePassword = (findProperty("CADENCE_KEYSTORE_PASSWORD") as String?)
+        ?: System.getenv("CADENCE_KEYSTORE_PASSWORD")
+    val signingAlias = (findProperty("CADENCE_KEY_ALIAS") as String?) ?: System.getenv("CADENCE_KEY_ALIAS")
+    val signingKeyPassword = (findProperty("CADENCE_KEY_PASSWORD") as String?)
+        ?: System.getenv("CADENCE_KEY_PASSWORD")
+    val signingValues = listOf(keystorePath, keystorePassword, signingAlias, signingKeyPassword)
+    val haveSigning = signingValues.all { !it.isNullOrBlank() }
+    val allowUnsigned = (findProperty("allowUnsigned") as String?)?.toBoolean() ?: false
+
+    signingConfigs {
+        if (haveSigning) {
+            create("release") {
+                storeFile = file(keystorePath!!)
+                storePassword = keystorePassword
+                keyAlias = signingAlias
+                keyPassword = signingKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("release")
         }
     }
 
@@ -66,4 +93,27 @@ dependencies {
     testImplementation("androidx.test.ext:junit:1.2.1")
     testImplementation("androidx.compose.ui:ui-test-junit4")
     testImplementation("androidx.compose.ui:ui-test-manifest")
+}
+
+// The guard. It runs when the task graph is ready, before any task executes, so a release
+// build without the four signing values fails before `packageRelease` has written an APK -
+// guarding `assembleRelease` alone would throw after the unsigned artifact already existed,
+// and `packageRelease` on its own would not be guarded at all.
+val signingValuesPresent = listOf(
+    "CADENCE_KEYSTORE", "CADENCE_KEYSTORE_PASSWORD", "CADENCE_KEY_ALIAS", "CADENCE_KEY_PASSWORD"
+).all { !(project.findProperty(it) as String?).isNullOrBlank() || !System.getenv(it).isNullOrBlank() }
+val unsignedAllowed = (project.findProperty("allowUnsigned") as String?)?.toBoolean() == true
+if (!signingValuesPresent && !unsignedAllowed) {
+    gradle.taskGraph.whenReady {
+        val releaseTasks = allTasks.filter {
+            it.name == "packageRelease" || it.name == "assembleRelease" || it.name == "bundleRelease"
+        }
+        if (releaseTasks.isNotEmpty()) {
+            throw GradleException(
+                "a release build needs CADENCE_KEYSTORE, CADENCE_KEYSTORE_PASSWORD, CADENCE_KEY_ALIAS and " +
+                    "CADENCE_KEY_PASSWORD (environment or -P), and nothing has been written yet. Pass " +
+                    "-PallowUnsigned=true only to measure an unsigned build."
+            )
+        }
+    }
 }

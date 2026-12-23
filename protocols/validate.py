@@ -312,8 +312,14 @@ def check_papers_lock(lib, cited):
             )
 
 
-def check_claim_tiers(pid, ev):
-    """A sub-claim may be weaker than its parent, never stronger, and the headline is the strongest part."""
+def check_claim_tiers(pid, p):
+    """A sub-claim may be weaker than its parent, never stronger, and the headline is the strongest part.
+
+    A split also has to split: a sub-claim that repeats the entry's headline is the
+    same claim wearing two tiers, which is the conflation the split exists to undo.
+    """
+    ev = p["evidence"]
+    headline = " ".join(text(p.get("his_claim")).split()).lower()
     parent = ev.get("tier")
     tiers = ev.get("claim_tiers") or []
     if not isinstance(tiers, list):
@@ -324,8 +330,14 @@ def check_claim_tiers(pid, ev):
         if not isinstance(ct, dict):
             err(f"{pid}: claim_tiers entry is {type(ct).__name__}, expected an object")
             continue
-        if not text(ct.get("claim")):
+        claim = text(ct.get("claim"))
+        if not claim:
             err(f"{pid}: claim_tiers entry has no claim text")
+        elif " ".join(claim.split()).lower() == headline:
+            err(
+                f"{pid}: sub-claim {claim[:50]!r} repeats the entry's headline claim; a split that "
+                "does not split is the same claim wearing two tiers"
+            )
         tier = ct.get("tier")
         if not isinstance(tier, str) or tier not in TIER_ORDER:
             err(f"{pid}: claim tier {tier!r} is not in evidence_scale")
@@ -587,7 +599,7 @@ def main():
                 topics = pap.get("requires_disclosure") or []
                 declared[paper_id] = {t for t in topics if isinstance(t, str)}
         check_disclosures(pid, ev, set(paper_ids), declared)
-        check_claim_tiers(pid, ev)
+        check_claim_tiers(pid, p)
         check_if_missed(pid, p)
 
         if not p.get("sources"):

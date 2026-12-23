@@ -65,7 +65,7 @@ A JSON array, one record per exercise:
 - `patterns`: Push, Pull, Squat, Hinge, Lunge, Core, Isolation, Cardio, Mobility,
   Stretch, Plyometric, Rotation, Hip Abduction, Carry. From MoveKit where it has
   the movement, otherwise inferred by rule from the name, category, force and
-  primary muscle (the rules are in `build/build_library.py`).
+  primary muscle (the rules are in `tools/build_library.py`).
 - `met`: never absent. `metSource` says whether it is MoveKit's published value
   or a documented default. If the app only wants to show kcal where the number is
   real, gate on `metSource == "movekit"`; 300 of 897 qualify.
@@ -73,9 +73,11 @@ A JSON array, one record per exercise:
   false otherwise. A rule, not a dataset field: those are prescribed in seconds,
   the rest in reps.
 - `images`: two asset paths, start then end. The stem is the **art id**, not the
-  exercise id, because many exercises share one drawing (897 exercises, 179 art
+  exercise id, because many exercises share one drawing (897 exercises, 196 art
   ids). Load `assets/<path>` directly.
-- A shared pictogram shows the movement pattern, not that specific exercise: 31 pictogram pairs cover 731 exercises, so two different movements inside one pattern can look the same. Everkinetic drawings are per-movement.
+- A shared pictogram shows the movement pattern, not that specific exercise: 48 pictogram ids
+  cover 731 exercises, so two different movements inside one pattern can look the same.
+  Everkinetic drawings are per-movement.
 - `artSource`: `everkinetic` (CC BY-SA 4.0, credit line required, see NOTICE.md)
   or `setlist` (ours, no credit needed).
 
@@ -89,7 +91,12 @@ instead. Saved programs can reference `id` and expect it to survive a rebuild.
 
 - 897 exercises: strength 639, mobility 121, calisthenics 102, cardio 35.
 - Art: 166 exercises have a real Everkinetic drawing of that movement; 731 have a
-  pictogram for their movement pattern. Every exercise has two frames.
+  pictogram for their movement pattern. Every exercise has two frames, and `exercises/`
+  holds exactly the 392 those frames need - no orphaned files, no missing references.
+
+These counts are from the build at this head, and `tools/build_library.py` prints them itself
+(the record count, then the category and artSource counters), so a reader can check the prose
+against a run.
 - Cardio is thin: 35 exercises, and the pictograms are one figure per mode
   (run, cycle, rower, jump rope, swim, jump), so two different cardio machines can
   look the same. Do not present cardio as a deep library.
@@ -98,19 +105,20 @@ instead. Saved programs can reference `id` and expect it to survive a rebuild.
   treat them as a substitute for the drawing.
 - Equipment is single-valued per exercise because the dataset is.
 
-## Three keys are drawn but not shipped
+## Three keys are not drawn
 
-`wall-sit`, `hollow-hold` and `jump-rope` are defined in `build/poses.py` and deliberately not
-rendered, because no exercise in the 897 names those movements (checked by name and by
-instructions; the closest are Fast Skipping and Box Skip, which are jumps without a rope and
-stay on the jump figure). If a future dataset adds them, re-run `render_art.py` and they appear.
+`wall-sit`, `hollow-hold` and `jump-rope` are not in the shipped set: no pictogram, no frame,
+no rule that points at one, because no exercise in the 897 names those movements (checked by
+name and by instructions; the closest are Fast Skipping and Box Skip, which are jumps without a
+rope and stay on the jump figure). If a future dataset adds them, add the pose to
+`tools/poses.py` and re-run `render_art.py`.
 
 ## Rebuilding
 
 ```
-python3 library/build/fetch_sources.py /tmp/setlist-sources   # the three datasets
-python3 library/build/build_library.py --out library --sources /tmp/setlist-sources
-python3 library/build/render_art.py library
+python3 library/tools/fetch_sources.py /tmp/setlist-sources   # the three datasets
+python3 library/tools/build_library.py --out library --sources /tmp/setlist-sources
+python3 library/tools/render_art.py library   # SETLIST_EK points at the Everkinetic clone
 ```
 
 `build_library.py` reads `fedb/dist/exercises.json`, `mk.json` and

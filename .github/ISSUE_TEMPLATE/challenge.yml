@@ -1,0 +1,83 @@
+name: Challenge a claim
+description: Say which claim is wrong, which rule it breaks, and the smallest change that would settle it.
+title: "[challenge] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A challenge says a claim is wrong: the tier is too high, the source does not say it, the number was never measured, a conflict of interest is missing, or the app departs from him without saying so.
+
+        Read `protocols/CHALLENGES.md` first. An argument on its own gets an answer, not a merge. A challenge that carries a change becomes a pull request against the data, and CI judges it.
+
+  - type: input
+    id: claim
+    attributes:
+      label: Claim challenged
+      description: The protocol id, for example light.morning. Use "library" for a claim about the whole library.
+      placeholder: light.morning
+    validations:
+      required: true
+
+  - type: dropdown
+    id: rule
+    attributes:
+      label: Rule under test
+      description: The rule in protocols/CHALLENGES.md that this challenge is about.
+      options:
+        - R1 A claim names its source
+        - R2 An established entry cites a paper with a DOI or URL
+        - R3 A paper's conflicts are disclosed
+        - R4 A part may not outrank its whole
+        - R5 A split takes the tier of its strongest part
+        - R6 A split has to actually split
+        - R7 Every part of a claim carries its own tier
+        - R8 A departure from him is disclosed
+        - R9 An id is permanent
+        - R10 Nothing in if_missed schedules anything
+        - R11 A reference-only entry is never scheduled
+        - R12 The sheet is generated, never edited
+    validations:
+      required: true
+
+  - type: textarea
+    id: says
+    attributes:
+      label: What the entry says
+      description: Quote the sentence or the number you are challenging, and name the field it is in.
+      placeholder: "evidence.summary says \"the dose is a heuristic\", while practice.duration_by_condition still gives 10, 15 and 20 minutes inside an entry graded established."
+    validations:
+      required: true
+
+  - type: textarea
+    id: wrong
+    attributes:
+      label: Why it is wrong
+      description: The reasoning, and what would change your mind.
+    validations:
+      required: true
+
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: A source with a DOI or a URL, and the tier you would give the claim.
+    validations:
+      required: true
+
+  - type: textarea
+    id: change
+    attributes:
+      label: The change
+      description: The smallest change that would settle it, field by field. If a pull request exists, link it.
+    validations:
+      required: true
+
+  - type: textarea
+    id: ran
+    attributes:
+      label: What you ran
+      value: |
+        python3 protocols/validate.py
+        python3 protocols/mutations.py
+    validations:
+      required: false
