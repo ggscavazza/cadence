@@ -138,6 +138,11 @@ jobs:
   signed-release:
     name: Signed release
     runs-on: ubuntu-latest
+    # A pull request from a fork never receives the repository secrets this job needs, so on
+    # a fork it could only fail, and the first check a contributor sees would be red on work
+    # that is fine. It still runs on main, on workflow_dispatch, and on pull requests from
+    # branches in this repository, where the secrets are available.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
