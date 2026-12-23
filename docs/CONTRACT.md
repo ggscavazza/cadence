@@ -1,0 +1,91 @@
+# The rendering contract
+
+How the app may show what the library says. The schema fixes the field names; this fixes what they mean on a screen, so the data and the UI cannot drift into telling different stories.
+
+Two questions, never merged:
+
+- **Does it work?** `evidence.tier`, four values, defined in `protocols.json` under `evidence_scale`.
+- **Was this number tested?** `practice.dose_basis`, four values, defined below.
+
+A screen that shows only the first is claiming more than the library knows. A screen that shows the second as if it were the first is doing the same thing in the other direction.
+
+## Fields and what they are
+
+| Field | Type | Meaning on screen |
+| --- | --- | --- |
+| `his_claim` | string | What Huberman says. **Always rendered under his name**, never as the app's statement. Several entries assert in his voice what the evidence summary walks back, and the attribution is what keeps that honest. |
+| `evidence.tier` | `established` \| `plausible` \| `thin` \| `opinion` | The strength of the evidence that the effect exists. Show the label from `evidence_scale`, with `what_it_means` as the explanation. |
+| `evidence.summary` | string | The honest paragraph. Show it in full, not truncated to a badge. |
+| `evidence.disclosures` | string[] | Conflicts of interest and authorship facts: the Balban trial's senior author, the industry funding behind the light consensus. Show them with the paper, not buried. |
+| `practice.dose_basis.<field>.basis` | `tested` \| `within_tested_range` \| `his_heuristic` \| `app_default` | Whether the number is the tested one, inside a tested range, his, or ours. |
+| `practice.dose_basis.<field>.verified` | `abstract_read` \| `as_described` | Required when the basis is `tested` or `within_tested_range`. Who opened the paper. |
+| `practice.dose_basis.<field>.source_key` | string | Resolves in `sources.json`, which holds episodes, newsletters, pages and papers. |
+| `practice.dose_basis.<field>.effect_size_note` | string? | What is unknown about the size of the effect at that value. |
+| `practice.window_is_dose` | bool | Whether the window is a dose he states or our scheduling construction. |
+| `practice.window_note` | string? | Required when the window is our construction, saying so. |
+| `deviation_from_source` | object? | Set when the app's practice differs from what he published. Show it, because a person is entitled to know which numbers are his. |
+| `safety` | string[] | Contraindications and stop signals. Show in full, before any "done" control on a protocol that has them. |
+| `sources[].key`, `.date`, `.timestamps` | string | The provenance line under the claim: episode, date, timestamp. |
+
+## Labels, in the app's voice
+
+Short, plain, and never a grade:
+
+| Basis | Label | Second line |
+| --- | --- | --- |
+| `tested` + `abstract_read` | Tested at this dose | The study ran this exact number. |
+| `tested` + `as_described` | Tested, as he describes it | He reports the study; the paper was not opened here. |
+| `within_tested_range` + `abstract_read` | Inside a tested range | The study tested a range that includes this. |
+| `within_tested_range` + `as_described` | Inside a range he describes | He reports the study; the paper was not opened here. |
+| `his_heuristic` | His number, not tested | Nobody has measured this dose against another. |
+| `app_default` | Our default | We chose this number; his instruction is in the text. |
+
+Evidence labels, from `evidence_scale`: Well established, Plausible, Thin, His practice, not evidence. The label goes in the detail sheet. **It does not go on the daily card**, because a badge on the card turns a day into a scoreboard.
+
+## What the screen must not do
+
+- Render `his_claim` without his name on it.
+- Show a tier without the summary, or a dose basis without the label.
+- Convert the fourteen-morning count into a percentage, a target, or a colour.
+- Show a number for `supplements.sleep` or any `reference_only` entry. It has no anchor and no window, by design, and the validator fails if it does.
+- Present a `thin` protocol as a recommendation. The word "recommended" does not appear anywhere in the app.
+- Hide `safety` behind a tap on any protocol that carries a cold, heat, breath-hold or alcohol warning.
+
+## Empty and missing values
+
+- A missing `dose_basis` on a field that carries a number is a build failure, not a screen state: the validator refuses it. Do not render "unknown".
+- A missing `verified` on an evidence-backed dose is the same. Do not render "probably".
+- If `sources.json` cannot resolve a `source_key`, show the source's title from the protocol and log the miss; do not invent a link.
+
+## Times
+
+Render every time in the device's local zone, 12-hour or 24-hour per the phone's setting. The library stores offsets from wake and bed, so a travel day needs no conversion beyond the anchors themselves; `travel.jetlag` says how the anchors move.
+
+
+## The one line about the library
+
+`dose_summary` is generated by `build.py` from the graded fields and checked by `validate.py`, so it cannot drift from the data it describes. Today it reads:
+
+> Of 22 numbers in this library, 14 are Huberman's judgement rather than tested, 5 rest on a study (4 read at abstract level), and 3 are ours.
+
+Show it once at the top of the library and once at the foot of a protocol sheet, as it is written. Do not recompute it in the client, do not paraphrase it into a percentage, and do not put it behind a tap. It is the honest headline for the whole library, and it is the line that keeps the app from implying more certainty than the data carries.
+
+## Guards
+
+`dose_basis.<field>.verified_guard` pins a `verified` value so a later pass cannot upgrade it quietly. `focus.meditation`'s 13 minutes is guarded at `as_described` because the paper was never opened; it may only become `abstract_read` when someone opens the paper, and that is a deliberate edit to the data, not a side effect. The validator fails if the value moves without the guard moving with it.
+
+If the screen shows `verified`, it shows `as described` for that field until the data changes, and it does not soften it to "tested" anywhere.
+
+## The week
+
+Three things do not fit a day and must not be squeezed into one: cold exposure at eleven minutes across two to four sessions, box breathing once or twice a week, and the fourteen-morning count.
+
+- The week is generated, not computed on the device. `week.py` produces it from the same data the day uses, and the app renders that output.
+- The morning count is a phrase, `11 of 14 mornings`, taken from the generated data. Never a percentage, never a target, never a colour.
+- A weekly protocol never appears as a daily slot. If cold or box breathing shows on the day screen, the build is wrong, and `test_week.py` asserts they are absent from the daily template.
+
+## Where the contract is enforced
+
+- `validate.py` checks the fields exist, the enums are legal, every evidence-backed dose names a source or paper and a `verified` value, and no reference-only entry can be scheduled.
+- `simulate.py` and `test_day.py` check the day assembly the screen renders.
+- This file is the only place the wording lives. If a label changes, it changes here first, and the schema does not need to move.
