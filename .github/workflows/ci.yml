@@ -23,12 +23,12 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      # Caches the distribution and the dependency cache. Without gradle-version it uses the
+      # wrapper committed in this repo, so CI runs the same Gradle a fresh clone does.
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.7"
       # Includes the start-path CPU budget, which prints every step's median.
       - name: Core tests
-        run: gradle :core:test --stacktrace
+        run: ./gradlew :core:test --stacktrace
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -45,11 +45,11 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      # Caches the distribution and the dependency cache. Without gradle-version it uses the
+      # wrapper committed in this repo, so CI runs the same Gradle a fresh clone does.
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.7"
       - name: Render every screen
-        run: gradle :app:testDebugUnitTest --tests "dev.cadence.app.ScreenshotTest" --stacktrace
+        run: ./gradlew :app:testDebugUnitTest --tests "dev.cadence.app.ScreenshotTest" --stacktrace
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -110,12 +110,12 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      # Caches the distribution and the dependency cache. Without gradle-version it uses the
+      # wrapper committed in this repo, so CI runs the same Gradle a fresh clone does.
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.7"
       - name: Build the release APK
         # Unsigned on purpose: this job measures size, and the signed build is its own job.
-        run: gradle :app:assembleRelease -PallowUnsigned=true --stacktrace
+        run: ./gradlew :app:assembleRelease -PallowUnsigned=true --stacktrace
       - name: Print the size and its assets share, and fail over 15 MB
         run: |
           set -euo pipefail
@@ -138,15 +138,20 @@ jobs:
   signed-release:
     name: Signed release
     runs-on: ubuntu-latest
+    # A pull request from a fork never receives the repository secrets this job needs, so on
+    # a fork it could only fail, and the first check a contributor sees would be red on work
+    # that is fine. It still runs on main, on workflow_dispatch, and on pull requests from
+    # branches in this repository, where the secrets are available.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
+      # Caches the distribution and the dependency cache. Without gradle-version it uses the
+      # wrapper committed in this repo, so CI runs the same Gradle a fresh clone does.
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.7"
       # The four signing values come from repository secrets. If they are missing this job
       # fails rather than building an unsigned or debug-signed release: a release that
       # quietly falls back is how an update stops installing over the last one.
@@ -168,7 +173,7 @@ jobs:
           CADENCE_KEYSTORE_PASSWORD: ${{ secrets.CADENCE_KEYSTORE_PASSWORD }}
           CADENCE_KEY_ALIAS: ${{ secrets.CADENCE_KEY_ALIAS }}
           CADENCE_KEY_PASSWORD: ${{ secrets.CADENCE_KEY_PASSWORD }}
-        run: gradle :app:assembleRelease --stacktrace
+        run: ./gradlew :app:assembleRelease --stacktrace
       # The check that would have caught tonight's whole class of problem: a release APK
       # that installs over nothing because it carries the debug certificate.
       - name: The release APK must not carry the debug certificate

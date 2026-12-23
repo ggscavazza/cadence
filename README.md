@@ -78,18 +78,19 @@ on-device pose estimation, and neither is in this build.
 
 ## Build
 
-Requires JDK 17 and the Android SDK (compileSdk 34).
+Requires JDK 17 and the Android SDK (compileSdk 34). Nothing else: the Gradle wrapper in
+this repo pins Gradle 8.7 and fetches it on first use, so a fresh clone needs no Gradle install.
 
 ```
-gradle :core:test        # the logic suite, plain JVM, no device needed
-gradle :app:assembleDebug
+./gradlew :core:test        # the logic suite, plain JVM, no device needed
+./gradlew :app:assembleDebug
 ```
 
 On every push to `main` and every pull request, `.github/workflows/ci.yml` runs five jobs:
-- **Unit tests** (`gradle :core:test --stacktrace`, uploads `core-test-results`)
-- **Screenshot renders** (`gradle :app:testDebugUnitTest --tests "dev.cadence.app.ScreenshotTest" --stacktrace`, uploads `cadence-renders`)
+- **Unit tests** (`./gradlew :core:test --stacktrace`, uploads `core-test-results`)
+- **Screenshot renders** (`./gradlew :app:testDebugUnitTest --tests "dev.cadence.app.ScreenshotTest" --stacktrace`, uploads `cadence-renders`)
 - **Protocol data** (validates `protocols/protocols.json`, checks `AT-A-GLANCE.md` with `build.py --check`, runs `mutations.py`, and verifies that a missing `protocols.id-lock.json` fails)
-- **Release size** (`gradle :app:assembleRelease -PallowUnsigned=true --stacktrace`, fails if the APK exceeds 15 MB)
+- **Release size** (`./gradlew :app:assembleRelease -PallowUnsigned=true --stacktrace`, fails if the APK exceeds 15 MB)
 - **Signed release** (builds a signed release APK using repository secrets, verifies the signing certificate is `CN=Cadence` rather than the debug key, and uploads `cadence-release-apk`)
 
 CI does not run `:app:assembleDebug` and does not upload a debug APK.
