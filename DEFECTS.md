@@ -52,6 +52,29 @@ The rule that came out of it: any flag or key that changes the sentence must be 
 
 To a reviewer: a state the planner ignores looks exactly like a state it handles, so the only reliable proof is the plan changing. That is a mechanical check rather than a judgement call, which is why it belongs in the build and not in a review.
 
+## 9. A dose the app can place somewhere the entry never said
+
+`caffeine.cutoff` states its dose as a window: `practice.window_min` is `[-600, -480]`, `window_is_dose` is
+true, and `dose_basis.window_min` grades it `his_heuristic`, with the note that ten hours is a synthesis of his
+three published versions and that Drake tested 0, 3 and 6. The day planner anchors the marker at
+`bedOffset(-600)` (`core/src/main/kotlin/dev/cadence/core/Day.kt:224`), and bounded placement can move a slot
+afterwards, so the time the app draws is not necessarily the window start the entry states.
+
+Nothing ties the two together. `DayTest` asserts wall-clock literals - 13:00 for one fixture, 14:30 for another -
+rather than asserting that the marker equals the entry's `window_min` start. Those literals are right only while
+the fixtures keep the bed times that produce them; change a fixture and the test still passes while proving less
+about the number.
+
+The simulator agreeing at 13:00 for a 23:00 bed is arithmetic, not evidence. It is `bed - 600` in one place and a
+literal in another, and the two will part company the first time either moves.
+
+Found by checking an issue's claim against the planner rather than against the issue's own text: the wording
+disagreement it reported is gone, and the check it asked for was never written. That is the difference a closed
+issue would have hidden.
+
+To a reviewer: entry 7's shape, one layer out. The data is right and the consumer is not tied to it, and the tie
+is a test - "the marker equals the entry's window start" - rather than a convention.
+
 ## The pattern
 
 Every entry above is correct data with a wrong consumer. The checks validate the data; the simulators are the only thing validating what the app does with it. That is why the tests are the deliverable that matters here, more than the protocols.
