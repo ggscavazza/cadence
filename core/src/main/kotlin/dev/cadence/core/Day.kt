@@ -33,7 +33,7 @@ data class DayInputs(
      * decides the minimal day. A slot he was never shown was never missed.
      */
     val missedShown: Int = 0,
-    /** Slots the app actually displayed as open while their window was open. */
+    /** Slots the app actually displayed as open while its window was open. */
     val shown: Set<String> = emptySet(),
     /** Where the day is now, for deciding which slot is current. */
     val now: LocalTime = LocalTime.NOON
@@ -43,6 +43,14 @@ data class TrainingWindow(val start: LocalTime, val end: LocalTime, val hard: Bo
 
 enum class SlotRole { Anchor, Core, Optional }
 
+/**
+ * One thing the day asks for.
+ *
+ * Its times are held as whole minutes from midnight of the wake date, not as a
+ * LocalTime: LocalTime has no idea that 00:00 is later than 22:00, and every bug this
+ * day has had came from that. A slot at 00:10 on a 23:00 bedtime is minute 1450 here,
+ * which is simply later than 1320. [start] and [end] are what the screen prints.
+ */
 data class DaySlot(
     val protocolId: String,
     val title: String,
@@ -51,14 +59,16 @@ data class DaySlot(
     val why: String,
     /** What the button says when it is done. */
     val doneLabel: String,
-    val start: LocalTime,
-    val end: LocalTime,
+    val startMinute: Int,
+    val endMinute: Int,
     val role: SlotRole,
     /** True for the at most three slots the app actually prompts about. */
     val prompted: Boolean,
     val done: Boolean
 ) {
-    val minutes: Int get() = minutesBetween(start, end)
+    val start: LocalTime get() = clockOf(startMinute)
+    val end: LocalTime get() = clockOf(endMinute)
+    val minutes: Int get() = endMinute - startMinute
 }
 
 data class Day(
@@ -67,27 +77,54 @@ data class Day(
     val sentence: String,
     /** True when the day collapsed to the three things that still move sleep. */
     val minimal: Boolean,
-    /** Where the clock was when this day was assembled. */
-    val now: LocalTime = LocalTime.NOON
+    /** Where the clock was when this day was assembled, in day minutes. */
+    val nowMinute: Int = 12 * 60,
+    /** The wake time this day is anchored to, in minutes from midnight. */
+    val wakeMinute: Int = 7 * 60,
+    /**
+     * Slots the day wanted and could not place before lights down. Empty on any normal
+     * day; a test asserts that the placed slots plus these equal what the day asked for,
+     * so a slot can never be dropped silently again.
+     */
+    val unplaced: List<String> = emptyList(),
+    /** How many slots the day wanted to place. */
+    val wanted: Int = slots.size
 ) {
     val prompts: List<DaySlot> get() = slots.filter { it.prompted }
+    val now: LocalTime get() = clockOf(nowMinute)
+
+    /** A time of day as day minutes, counting past midnight as later, not earlier. */
+    fun absolute(time: LocalTime): Int {
+        val minute = time.hour * 60 + time.minute
+        return if (minute < wakeMinute) minute + 24 * 60 else minute
+    }
 
     /**
      * The one open card. It is the prompted slot whose window contains the clock, and
-     * otherwise the next prompted slot ahead. A slot whose window closed an hour ago is
-     * not the thing to do now, so it never holds the card.
+     * otherwise the next prompted slot ahead. A window that has closed is not the thing
+     * to do now, and when every prompt is behind him there is no card at all.
      */
     val current: DaySlot?
         get() {
             val open = slots.filter { !it.done && it.prompted }
-            // A window that closed is not the thing to do now, and neither is anything
-            // else once every prompt is behind him: the day is done, and the screen says
-            // so instead of opening a card for a slot that shut an hour ago.
-            return open.firstOrNull { !now.isBefore(it.start) && !now.isAfter(it.end) }
-                ?: open.firstOrNull { it.start.isAfter(now) }
+            return open.firstOrNull { nowMinute in it.startMinute..it.endMinute }
+                ?: open.firstOrNull { it.startMinute > nowMinute }
         }
 
+    /**
+     * True when he actually did something today and nothing the day still asks is open.
+     * The screen needs this to tell a finished day from one whose windows closed under
+     * him: the first is a day done, the second is not a day to congratulate him about.
+     */
+    val everythingDone: Boolean
+        get() = slots.any { it.done } && slots.none { it.prompted && !it.done }
+
     val upcoming: List<DaySlot> get() = slots.filter { !it.done }
+}
+
+internal fun clockOf(minute: Int): LocalTime {
+    val wrapped = ((minute % (24 * 60)) + 24 * 60) % (24 * 60)
+    return LocalTime.of(wrapped / 60, wrapped % 60)
 }
 
 private fun minutesBetween(start: LocalTime, end: LocalTime): Int {
@@ -121,192 +158,227 @@ object DayPlanner {
      * The screen and the tests both read this, so neither can hold a different idea of
      * how far behind the day is.
      */
-    fun missedShownSlots(day: Day, now: LocalTime, shown: Set<String>): Int = day.slots.count { slot ->
-        slot.protocolId !in boundaries &&
-            slot.role != SlotRole.Optional &&
-            slot.protocolId in shown &&
-            !slot.done &&
-            !now.isBefore(slot.end)
+    fun missedShownSlots(day: Day, now: LocalTime, shown: Set<String>): Int {
+        val at = day.absolute(now)
+        return day.slots.count { slot ->
+            slot.protocolId !in boundaries &&
+                slot.role != SlotRole.Optional &&
+                slot.protocolId in shown &&
+                !slot.done &&
+                at >= slot.endMinute
+        }
     }
 
     fun assemble(library: ProtocolLibrary, inputs: DayInputs): Day {
         if (inputs.missedShown >= 3) return minimalDay(library, inputs)
 
+        val wake = inputs.wake.hour * 60 + inputs.wake.minute
+        val bed = wake + minutesBetween(inputs.wake, inputs.bed)
+        fun absolute(time: LocalTime): Int {
+            val minute = time.hour * 60 + time.minute
+            return if (minute < wake) minute + 24 * 60 else minute
+        }
+        fun bedOffset(offset: Int) = bed + offset
+
         val candidates = mutableListOf<DaySlot>()
-        fun add(id: String, start: LocalTime, end: LocalTime, role: SlotRole = SlotRole.Core) {
+        fun add(id: String, start: Int, end: Int, role: SlotRole = SlotRole.Core) {
             val protocol = library.byId(id) ?: return
             candidates += slot(protocol, start, end, role, inputs)
         }
 
         // 1-2. The morning, pinned to the wake time.
-        add("sleep.consistency", inputs.wake, inputs.wake, SlotRole.Anchor)
-        // Light sits just after the wake marker rather than on top of it: two anchors
-        // at the same minute would collide, and the wake time is the marker.
-        add(
-            "light.morning",
-            inputs.wake.plusMinutes(5),
-            inputs.wake.plusMinutes(5 + lightMinutes(library, inputs)),
-            SlotRole.Anchor
-        )
+        add("sleep.consistency", wake, wake, SlotRole.Anchor)
+        // Light sits just after the wake marker rather than on top of it: two anchors at
+        // the same minute would collide, and the wake time is the marker.
+        add("light.morning", wake + 5, wake + 5 + lightMinutes(library, inputs), SlotRole.Anchor)
 
         val training = inputs.training
-        val trainingIsFirstThing = training != null &&
-            minutesBetween(inputs.wake, training.start) in 0..90
+        val trainingStart = training?.let { absolute(it.start) }
+        val trainingEnd = training?.let { trainingStart!! + minutesBetween(it.start, it.end) }
+        val trainingIsFirstThing = trainingStart != null && trainingStart - wake in 0..90
         // A workout that is already first thing satisfies the morning movement slot.
-        if (!trainingIsFirstThing) {
-            add("move.morning", inputs.wake.plusMinutes(10), inputs.wake.plusMinutes(20))
-        }
-        add("caffeine.delay", inputs.wake.plusMinutes(90), inputs.wake.plusMinutes(120))
+        if (!trainingIsFirstThing) add("move.morning", wake + 10, wake + 20)
+        add("caffeine.delay", wake + 90, wake + 120)
 
         // 3. The first block, 1 to 4 hours after waking.
-        add("focus.block", inputs.wake.plusMinutes(120), inputs.wake.plusMinutes(210))
+        add("focus.block", wake + 120, wake + 210)
 
         // 4. The middle: the cut-off is a marker, the dip is a slot, lunch has a walk.
-        add("caffeine.cutoff", bedtime(inputs, -600), bedtime(inputs, -600), SlotRole.Anchor)
-        val lunch = inputs.lastMeal ?: LocalTime.of(13, 0)
+        add("caffeine.cutoff", bedOffset(-600), bedOffset(-600), SlotRole.Anchor)
+        val lunch = absolute(inputs.lastMeal ?: LocalTime.of(13, 0))
         add(
             "food.post-meal-walk",
-            lunch.plusMinutes(10),
-            lunch.plusMinutes(20),
+            lunch + 10,
+            lunch + 20,
             if (inputs.heat) SlotRole.Optional else SlotRole.Core
         )
-        add("rest.nsdr", inputs.wake.plusMinutes(360), inputs.wake.plusMinutes(450))
+        add("rest.nsdr", wake + 360, wake + 450)
 
         // 5. Afternoon light, clamped to before sunset, and dropped in heat.
         if (!inputs.heat) {
-            val sunset = inputs.sunset
-            val start = inputs.wake.plusMinutes(540)
-            val latest = if (sunset != null) sunset.minusMinutes(45) else inputs.wake.plusMinutes(720)
-            if (start.isBefore(latest)) add("light.afternoon", start, minOf(inputs.wake.plusMinutes(600), latest))
+            val sunset = inputs.sunset?.let { absolute(it) }
+            val start = wake + 540
+            val latest = sunset?.minus(45) ?: (wake + 720)
+            if (start < latest) add("light.afternoon", start, minOf(wake + 600, latest))
         }
 
         // 6. The evening, built backwards from bed.
-        add("food.window", bedtime(inputs, -180), bedtime(inputs, -180))
-        // The shower is an hour before bed; lights down is two hours before, as the
-        // day design's worked example has it.
-        add("sleep.winddown", bedtime(inputs, -60), bedtime(inputs, -50))
-        add("light.evening-dim", bedtime(inputs, -120), bedtime(inputs, -60), SlotRole.Anchor)
-        add("sleep.environment", bedtime(inputs, -30), bedtime(inputs, -30), SlotRole.Anchor)
+        add("food.window", bedOffset(-180), bedOffset(-180))
+        // The shower is an hour before bed; lights down is two hours before, as the day
+        // design's worked example has it.
+        add("sleep.winddown", bedOffset(-60), bedOffset(-50))
+        add("light.evening-dim", bedOffset(-120), bedOffset(-60), SlotRole.Anchor)
+        add("sleep.environment", bedOffset(-30), bedOffset(-30), SlotRole.Anchor)
 
         // The training session, and the cold-exposure rule around it.
-        if (training != null) {
-            val start = if (inputs.shortNight && training.hard) {
+        if (training != null && trainingStart != null && trainingEnd != null) {
+            val start = when {
                 // A short night moves the session, never the morning.
-                maxOf(training.start, inputs.wake.plusMinutes(300))
-            } else if (inputs.lateTraining && training.hard) {
+                inputs.shortNight && training.hard -> maxOf(trainingStart, wake + 300)
                 // A hard session is not placed inside three hours of bed.
-                minOf(training.start, bedtime(inputs, -200))
-            } else {
-                training.start
+                inputs.lateTraining && training.hard -> minOf(trainingStart, bedOffset(-200))
+                else -> trainingStart
             }
-            val end = start.plusMinutes(minutesBetween(training.start, training.end).toLong())
-            add("train.timing", start, end)
+            add("train.timing", start, start + (trainingEnd - trainingStart))
         }
         if (!inputs.heat) {
-            val coldStart = coldWindow(inputs, training)
-            if (coldStart != null) add("cold.exposure", coldStart, coldStart.plusMinutes(3), SlotRole.Optional)
+            val cold = coldWindow(wake, bed, trainingStart, trainingEnd)
+            if (cold != null) add("cold.exposure", cold, cold + 3, SlotRole.Optional)
         }
 
         // 7. Resolve collisions: fixed beats flexible, anchor beats core, earlier beats later.
-        // Anchors are placed first and hold their minute. A collision never deletes a core
-        // slot: on a sixteen-hour day the dip wants the same minute as the caffeine cut-off,
-        // and dropping it there meant the deep-rest slot never appeared on the default
-        // 07:00/23:00. Slots that fit go where they wanted; the ones that do not are moved
-        // to the next free window of their own length.
-        val kept = candidates.filter { it.role == SlotRole.Anchor }.toMutableList()
+        // Anchors are placed first and hold their minute, but two anchors on the same
+        // minute is a contradiction in the inputs, so the later one is recorded as
+        // unplaced rather than stacked. A collision never deletes a core slot: it moves it
+        // to the next free window of its own length, and if nothing fits before lights down
+        // the slot is reported in [Day.unplaced] instead of disappearing.
+        val kept = mutableListOf<DaySlot>()
+        val unplaced = mutableListOf<String>()
+        candidates
+            .filter { it.role == SlotRole.Anchor }
+            .sortedBy { it.startMinute }
+            .forEach { anchor ->
+                val taken = kept.any { it.startMinute == anchor.startMinute }
+                if (taken) unplaced += anchor.protocolId else kept += anchor
+            }
         val displaced = mutableListOf<DaySlot>()
         candidates
             .filter { it.role != SlotRole.Anchor }
-            .sortedBy { it.start }
+            .sortedBy { it.startMinute }
             .forEach { candidate ->
                 if (clashOf(kept, candidate) == null) kept += candidate else displaced += candidate
             }
         displaced.forEach { candidate ->
-            moveToFreeWindow(kept, candidate, latest = bedtime(inputs, -60))?.let { kept += it }
+            val moved = moveToFreeWindow(kept, candidate, latest = bedOffset(-60))
+            if (moved != null) kept += moved else unplaced += candidate.protocolId
         }
-        val ordered = kept.sortedBy { it.start }
+        val ordered = kept.sortedBy { it.startMinute }
 
         // 8. Cap the day at three prompts, and none of them after lights down.
-        return cap(ordered, inputs)
+        return cap(ordered, inputs, wake, bed, unplaced, candidates.size)
     }
 
     private fun clashOf(kept: List<DaySlot>, candidate: DaySlot): DaySlot? =
         kept.firstOrNull { existing ->
-            candidate.start < existing.end && existing.start < candidate.end ||
-                existing.start == candidate.start
+            candidate.startMinute < existing.endMinute && existing.startMinute < candidate.endMinute ||
+                existing.startMinute == candidate.startMinute
         }
 
     /**
      * The first free window at least this slot's length, looking forward from where it
-     * wanted to be. Five-minute steps, up to four hours, never before the slot's own
-     * start and never past [latest].
+     * wanted to be. Five-minute steps across the rest of the day, never before the slot's
+     * own start and never ending after [latest]. Null means it does not fit at all.
      */
-    private fun moveToFreeWindow(kept: List<DaySlot>, slot: DaySlot, latest: LocalTime): DaySlot? {
-        val length = minutesBetween(slot.start, slot.end).toLong()
-        var start = slot.start
-        repeat(48) {
-            val end = start.plusMinutes(length)
+    private fun moveToFreeWindow(kept: List<DaySlot>, slot: DaySlot, latest: Int): DaySlot? {
+        val length = slot.minutes
+        var start = slot.startMinute
+        while (start + length <= latest) {
+            val end = start + length
             val blocked = kept.any { existing ->
-                start < existing.end && existing.start < end || existing.start == start
+                start < existing.endMinute && existing.startMinute < end ||
+                    existing.startMinute == start
             }
-            if (!blocked && !end.isAfter(latest) && !start.isBefore(slot.start)) {
-                return slot.copy(start = start, end = end)
-            }
-            start = start.plusMinutes(5)
+            if (!blocked) return slot.copy(startMinute = start, endMinute = end)
+            start += 5
         }
         return null
     }
 
     private fun minimalDay(library: ProtocolLibrary, inputs: DayInputs): Day {
+        val wake = inputs.wake.hour * 60 + inputs.wake.minute
+        val bed = wake + minutesBetween(inputs.wake, inputs.bed)
+        val nowMinute = if (inputs.now.hour * 60 + inputs.now.minute < wake) {
+            inputs.now.hour * 60 + inputs.now.minute + 24 * 60
+        } else {
+            inputs.now.hour * 60 + inputs.now.minute
+        }
         val slots = minimalIds.mapNotNull { id ->
             val protocol = library.byId(id) ?: return@mapNotNull null
             // The cut-off is ten hours before bed; lights down is two hours before it.
             // The window's own bounds are wider than the app's default position.
             val start = when (id) {
-                "caffeine.cutoff" -> bedtime(inputs, -600)
-                "light.evening-dim" -> bedtime(inputs, -120)
-                "sleep.environment" -> bedtime(inputs, -30)
-                else -> inputs.wake.plusMinutes(5)
+                "caffeine.cutoff" -> bed - 600
+                "light.evening-dim" -> bed - 120
+                "sleep.environment" -> bed - 30
+                else -> wake + 5
             }
-            slot(protocol, start, start.plusMinutes(10), SlotRole.Anchor, inputs)
-        }.sortedBy { it.start }
+            slot(protocol, start, start + 10, SlotRole.Anchor, inputs)
+        }.sortedBy { it.startMinute }
         // One of the three is open, so the short day still says what to do next. At three
         // in the afternoon that is the cut-off or the evening light, never the morning
         // light with a button on it hours after its window closed.
-        val ahead = slots.filter { !it.done && !it.end.isBefore(inputs.now) }
+        val ahead = slots.filter { !it.done && it.endMinute >= nowMinute }
         val open = ahead.firstOrNull() ?: slots.lastOrNull { !it.done }
         return Day(
             slots = slots.map { if (it == open) it.copy(prompted = true) else it },
             // Three misses are not mentioned: the screen shows only what is still ahead.
             sentence = "Today is the short version: light, the caffeine cut-off, and an early night.",
             minimal = true,
-            now = inputs.now
+            nowMinute = nowMinute,
+            wakeMinute = wake,
+            wanted = slots.size
         )
     }
 
-    private fun cap(slots: List<DaySlot>, inputs: DayInputs): Day {
-        val lightsDown = slots.firstOrNull { it.protocolId == "light.evening-dim" }?.start
+    private fun cap(
+        slots: List<DaySlot>,
+        inputs: DayInputs,
+        wake: Int,
+        bed: Int,
+        unplaced: List<String>,
+        wanted: Int
+    ): Day {
+        val lightsDown = slots.firstOrNull { it.protocolId == "light.evening-dim" }?.startMinute
         val promptable = slots.filter { slot ->
-            lightsDown == null || slot.start.isBefore(lightsDown) || slot.protocolId == "light.evening-dim"
+            lightsDown == null || slot.startMinute < lightsDown || slot.protocolId == "light.evening-dim"
         }
         val morning = promptable.firstOrNull { it.protocolId == "light.morning" }
         val evening = promptable.firstOrNull { it.protocolId == "light.evening-dim" }
-        // The open slot is the earliest undone slot that is due now or next. A morning
-        // that was missed collapses instead of holding the card all day: at three in the
-        // afternoon the screen shows what is actually due, not what is already gone.
+        // The open slot is the earliest undone slot that is due now or next. A morning that
+        // was missed collapses instead of holding the card all day.
+        val nowMinute = if (inputs.now.hour * 60 + inputs.now.minute < wake) {
+            inputs.now.hour * 60 + inputs.now.minute + 24 * 60
+        } else {
+            inputs.now.hour * 60 + inputs.now.minute
+        }
         val undone = promptable.filter { !it.done }
-        val upcoming = undone.filter { !it.start.isBefore(inputs.now) }
-        val current = upcoming.firstOrNull()
-            ?: undone.lastOrNull()
-        val morningStillRelevant = morning != null && !morning.done &&
-            minutesBetween(inputs.wake, inputs.now) <= 120
+        val next = undone.firstOrNull { it.startMinute >= nowMinute }
+        val morningStillRelevant = morning != null && !morning.done && nowMinute - wake <= 120
         val chosen = buildSet {
-            current?.let { add(it.protocolId) }
+            next?.let { add(it.protocolId) }
             if (morningStillRelevant) add(morning!!.protocolId)
             evening?.let { if (!it.done) add(it.protocolId) }
         }
         val capped = slots.map { it.copy(prompted = it.protocolId in chosen) }
-        return Day(capped, sentence(inputs), minimal = false, now = inputs.now)
+        return Day(
+            slots = capped,
+            sentence = sentence(inputs),
+            minimal = false,
+            nowMinute = nowMinute,
+            wakeMinute = wake,
+            unplaced = unplaced,
+            wanted = wanted
+        )
     }
 
     private fun sentence(inputs: DayInputs): String {
@@ -332,31 +404,28 @@ object DayPlanner {
      * ordinary case. Cloud and overcast numbers are in the library for a later pass;
      * the app has no weather source to choose between them yet.
      */
-    private fun lightMinutes(library: ProtocolLibrary, inputs: DayInputs): Long {
+    private fun lightMinutes(library: ProtocolLibrary, inputs: DayInputs): Int {
         val durations = library.byId("light.morning")?.practice?.durationMin
-        val minutes = durations?.first ?: 10
-        return minutes.toLong()
+        return durations?.first ?: 10
     }
-
-    private fun bedtime(inputs: DayInputs, offsetMinutes: Int): LocalTime = inputs.bed.plusMinutes(offsetMinutes.toLong())
 
     /**
      * Cold exposure never follows resistance work within four hours: it goes
      * before training, or six to eight hours after it.
      */
-    private fun coldWindow(inputs: DayInputs, training: TrainingWindow?): LocalTime? {
-        val earliest = inputs.wake.plusMinutes(30)
-        if (training == null) return earliest
-        val beforeTraining = training.start.minusMinutes(30)
-        val afterTraining = training.end.plusMinutes(360)
+    private fun coldWindow(wake: Int, bed: Int, trainingStart: Int?, trainingEnd: Int?): Int? {
+        val earliest = wake + 30
+        if (trainingStart == null || trainingEnd == null) return earliest
+        val beforeTraining = trainingStart - 30
+        val afterTraining = trainingEnd + 360
         return when {
-            !beforeTraining.isBefore(earliest) -> earliest
-            afterTraining.isBefore(bedtime(inputs, -120)) -> afterTraining
+            beforeTraining >= earliest -> earliest
+            afterTraining < bed - 120 -> afterTraining
             else -> null
         }
     }
 
-    private fun slot(protocol: Protocol, start: LocalTime, end: LocalTime, role: SlotRole, inputs: DayInputs): DaySlot {
+    private fun slot(protocol: Protocol, start: Int, end: Int, role: SlotRole, inputs: DayInputs): DaySlot {
         val card = protocol.card
         return DaySlot(
             protocolId = protocol.id,
@@ -364,8 +433,8 @@ object DayPlanner {
             line = card?.line?.takeIf { it.isNotBlank() } ?: protocol.oneLiner,
             why = card?.why?.takeIf { it.isNotBlank() } ?: "",
             doneLabel = card?.done?.takeIf { it.isNotBlank() } ?: "Done",
-            start = start,
-            end = end,
+            startMinute = start,
+            endMinute = end,
             role = role,
             prompted = false,
             done = protocol.id in inputs.done

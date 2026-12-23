@@ -106,11 +106,18 @@ fun DayScreen(
             Choice(if (hotDay) "Hot day" else "Normal day", hotDay) { onHotDay(!hotDay) }
         }
 
-        // Stated up front, where he will see it, not after thirteen closed rows.
+        // Stated up front, where he will see it, not after thirteen closed rows. Two
+        // different facts, so two different sentences: a day he finished, and a day whose
+        // windows closed under him. Telling a man who did nothing that the day is done is
+        // the app lying kindly.
         if (current == null && !day.minimal) {
             Spacer(Modifier.height(10.dp))
             Text(
-                text = "Done for today. Everything the day asked for is behind you; nothing else is owed.",
+                text = if (day.everythingDone) {
+                    "Done for today. Everything the day asked for is ticked."
+                } else {
+                    "The windows have closed for today. Nothing more is asked of you; tomorrow starts fresh."
+                },
                 color = Ink.muted,
                 fontSize = 13.sp
             )
