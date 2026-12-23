@@ -81,5 +81,48 @@ class WeekPlan(unittest.TestCase):
             self.assertNotIn("breath.box", ids)
 
 
+    def test_a_missed_cold_session_moves_and_never_doubles(self):
+        lib = week.load()
+        start = date(2026, 12, 21)
+        base = week.week_plan(lib, start)
+        self.assertTrue(base["weekly"]["cold"]["days"], "this test would pass with no cold sessions to miss")
+        missed_day = base["weekly"]["cold"]["days"][0]
+        after = week.week_plan(lib, start, missed=missed_day)
+        self.assertEqual(after["weekly"]["cold"]["minutes"], base["weekly"]["cold"]["minutes"],
+                         "the week total must not grow when a session is missed")
+        self.assertEqual(after["weekly"]["cold"]["sessions"], base["weekly"]["cold"]["sessions"])
+        self.assertNotIn(missed_day, after["weekly"]["cold"]["days"])
+        self.assertTrue(any("moved to day" in n for n in after["notes"]), after["notes"])
+
+    def test_a_missed_cold_session_avoids_training_days_and_back_to_back_days(self):
+        lib = week.load()
+        start = date(2026, 12, 21)
+        base = week.week_plan(lib, start, training_days=(1, 3))
+        missed_day = base["weekly"]["cold"]["days"][0]
+        after = week.week_plan(lib, start, training_days=(1, 3), missed=missed_day)
+        for d in after["weekly"]["cold"]["days"]:
+            self.assertNotIn(d, (1, 3), "cold must not land on a training day")
+        days = sorted(after["weekly"]["cold"]["days"])
+        adjacent = [b - a for a, b in zip(days, days[1:]) if b - a < 2]
+        if adjacent:
+            self.assertTrue(any("next to another cold session" in n for n in after["notes"]),
+                            f"cold days {days} sit next to each other with no note saying so")
+
+    def test_a_missed_session_with_no_free_day_goes_short_not_doubled(self):
+        lib = week.load()
+        start = date(2026, 12, 21)
+        base = week.week_plan(lib, start, training_days=(0, 1, 2, 3, 4, 5))
+        self.assertTrue(base["weekly"]["cold"]["days"], "the base week needs a cold session to miss")
+        missed_day = base["weekly"]["cold"]["days"][-1]
+        after = week.week_plan(lib, start, training_days=(0, 1, 2, 3, 4, 5), missed=missed_day)
+        self.assertLess(after["weekly"]["cold"]["minutes"], base["weekly"]["cold"]["minutes"])
+        self.assertTrue(any("week is short" in n for n in after["notes"]), after["notes"])
+
+    def test_week_fixtures_are_current(self):
+        import subprocess
+        import sys as _sys
+        r = subprocess.run([_sys.executable, "week_fixtures.py", "--check"], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

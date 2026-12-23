@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "library_version": "2026.12.23.20",
+  "library_version": "2026.12.23.24",
   "generated": "2026-12-23",
   "title": "Setlist protocol library",
   "subject": "Andrew Huberman's published behavioural protocols, as sources rather than as advice",
@@ -140,7 +140,14 @@
           }
         ],
         "disclosures": [
-          "The PLOS Biology consensus paper is industry-funded (Signify, Philips, Lutron, Samsung, View and others declared competing interests). It is cited as a consensus, not as independent evidence."
+          {
+            "key": "brown-2022",
+            "covers": [
+              "funding",
+              "design"
+            ],
+            "text": "The PLOS Biology consensus paper is industry-funded (Signify, Philips, Lutron, Samsung, View and others declared competing interests). It is cited as a consensus, not as independent evidence."
+          }
         ]
       },
       "sources": [
@@ -682,7 +689,15 @@
           }
         ],
         "disclosures": [
-          "The trial's senior author is Andrew Huberman, whose lab ran it. Participants were recruited mostly from a Stanford undergraduate psychology class. It was not pre-registered and was registered retrospectively (NCT05304000)."
+          {
+            "key": "balban-2023",
+            "covers": [
+              "authorship",
+              "sample",
+              "registration"
+            ],
+            "text": "The trial's senior author is Andrew Huberman, whose lab ran it. Participants were recruited mostly from a Stanford undergraduate psychology class. It was not pre-registered and was registered retrospectively (NCT05304000)."
+          }
         ]
       },
       "sources": [
@@ -1041,7 +1056,14 @@
           }
         ],
         "disclosures": [
-          "A critical review, not a meta-analysis, and its methods were challenged in published correspondence. The direction of the findings is consistent across the studies it covers."
+          {
+            "key": "ebrahim-2013",
+            "covers": [
+              "design",
+              "peer_review"
+            ],
+            "text": "A critical review, not a meta-analysis, and its methods were challenged in published correspondence. The direction of the findings is consistent across the studies it covers."
+          }
         ]
       },
       "sources": [
@@ -1240,7 +1262,8 @@
           "Sooner is better: the effect shrinks as the gap between eating and walking grows.",
           "Outside if there is daylight; the walk then serves two protocols at once.",
           "Ten minutes is enough to count.",
-          "App guidance, not his: in heat, walk indoors or in shade, or stand for the same time. The glucose effect is smaller and still worth having."
+          "App guidance, not his: in heat, walk indoors or in shade, or stand for the same time. The glucose effect is smaller and still worth having.",
+          "The evidence comes mostly from people with type 2 diabetes or impaired glucose tolerance: the direction should travel, the size may not."
         ],
         "dose_basis": {
           "duration_min": {
@@ -1250,9 +1273,9 @@
           "window_min": {
             "basis": "within_tested_range",
             "note": "The effect was largest when exercise followed the meal closely, which is what the 0 to 30-minute window encodes.",
-            "verified": "abstract_read",
-            "verified_note": "The meta-analysis abstract was read; the effect was largest when exercise followed the meal.",
-            "effect_size_note": "The pooled effect was moderate: SMD 0.47 against pre-meal exercise and 0.55 against sitting, and it shrank as the gap between eating and walking grew. Whether ten minutes beats five is unmeasured.",
+            "verified": "methods_read",
+            "verified_note": "The full text was read, including the trial table: the walking trial that carried the effect used 20-minute bouts starting 15 to 20 minutes after dinner (n=12, type 2 diabetes), and another used resistance exercise starting 45 minutes after dinner. No pooled trial tested a 10-minute bout; the shortest walked bout in the table is 20 minutes.",
+            "effect_size_note": "The pooled effect was moderate: SMD 0.47 against pre-meal exercise and 0.55 against sitting, and it shrank as the gap between eating and walking grew. No trial in the pooled set tested a 10-minute bout, so whether ten minutes beats five is unmeasured rather than merely uncertain.",
             "source_key": "engeroff-2023"
           }
         },
@@ -1261,7 +1284,7 @@
       },
       "evidence": {
         "tier": "plausible",
-        "summary": "A meta-analysis of eight randomised crossover trials, 30 interventions and 116 participants found post-meal exercise lowered the post-meal glucose rise compared with pre-meal exercise and with sitting, and that the effect weakened as the delay between eating and moving increased. The direction is consistent and the authors rate the trials high risk of bias, with acute glucose as the outcome, so this is plausible rather than established.",
+        "summary": "A meta-analysis of eight randomised crossover trials, 30 interventions and 116 participants found post-meal exercise lowered the post-meal glucose rise compared with pre-meal exercise and with sitting, and that the effect weakened as the delay between eating and moving increased. Most of the trials were in type 2 diabetes or impaired glucose tolerance, so the direction should travel to a healthy person but the size may not. The direction is consistent and the authors rate the trials high risk of bias, with acute glucose as the outcome, so this is plausible rather than established.",
         "papers": [
           {
             "citation": "Engeroff T et al., After Dinner Rest a While, After Supper Walk a Mile? Systematic review with meta-analysis on the acute postprandial glycemic response to exercise before and after meal ingestion, 2023",
@@ -2145,8 +2168,8 @@
           "duration_min": {
             "basis": "tested",
             "note": "Five minutes daily is exactly what the trial tested.",
-            "verified": "abstract_read",
-            "verified_note": "The trial abstract was read: five minutes daily, one month, cyclic sighing.",
+            "verified": "methods_read",
+            "verified_note": "The methods section was read in the open-access full text: three 5-minute daily conditions against a 5-minute meditation control, for one month, with the exact instruction given to each participant.",
             "source_key": "balban-2023"
           }
         },
@@ -2163,7 +2186,15 @@
           }
         ],
         "disclosures": [
-          "The trial's senior author is Andrew Huberman, whose lab ran it. Participants were recruited mostly from a Stanford undergraduate psychology class. It was not pre-registered and was registered retrospectively (NCT05304000)."
+          {
+            "key": "balban-2023",
+            "covers": [
+              "authorship",
+              "sample",
+              "registration"
+            ],
+            "text": "The trial's senior author is Andrew Huberman, whose lab ran it. Participants were recruited mostly from a Stanford undergraduate psychology class. It was not pre-registered and was registered retrospectively (NCT05304000)."
+          }
         ]
       },
       "sources": [
@@ -2780,9 +2811,10 @@
       "tested": 2
     },
     "by_verified": {
-      "abstract_read": 5
+      "abstract_read": 3,
+      "methods_read": 2
     },
-    "sentence": "Of 23 numbers in this library, 15 are Huberman's judgement rather than tested, 5 rest on a study, all read at abstract level, and 3 are ours.",
+    "sentence": "Of 23 numbers in this library, 15 are Huberman's judgement rather than tested, 5 rest on a study (2 read at methods level, 3 read at abstract level), and 3 are ours.",
     "groups": {
       "his_heuristic": [
         {

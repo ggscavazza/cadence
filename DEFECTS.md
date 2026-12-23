@@ -78,3 +78,16 @@ is a test - "the marker equals the entry's window start" - rather than a convent
 ## The pattern
 
 Every entry above is correct data with a wrong consumer. The checks validate the data; the simulators are the only thing validating what the app does with it. That is why the tests are the deliverable that matters here, more than the protocols.
+
+## Known gap, not yet a defect: `covers` can disagree with `text`
+
+A disclosure now carries a closed set of `covers` tokens and a free-text `text`, and nothing checks that the two agree. A caveat could say the sample was students while declaring `covers: ["funding"]`, and every rule in the build would pass: the tokens are legal, the key is a real paper, the text is long enough.
+
+The obvious check is keyword matching, and it is the wrong one. It is the same artefact `coverage.py` produced: a token counts as covered because its longest literal appears somewhere, so the check passes on wording rather than on meaning, and 99 of 99 becomes a phrase-matching result rather than a fact. A check that can be satisfied by writing the word is worse than no check, because it looks like one.
+
+Two honest options, neither taken yet:
+
+1. **Read them.** A disclosure is one or two sentences, there are four of them, and a reviewer comparing tokens to text takes a minute. This is what happens now, and it is fine while the number is four.
+2. **Make the mismatch impossible.** Split the caveat so each token carries its own sentence: `covers: {funding: "...", design: "..."}`. Then a token cannot exist without text under it, and the free-text/closed-set pair disappears. The cost is another schema change on a night that has already had three, which is the argument for waiting until a fifth disclosure arrives or the first mismatch is found in review.
+
+Recorded here rather than fixed, because a known gap with a reason is worth more than a check that cannot fail.

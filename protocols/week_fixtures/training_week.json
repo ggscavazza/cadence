@@ -1,0 +1,138 @@
+{
+  "name": "training_week",
+  "why": "Two training days, so cold has to stay off them.",
+  "input": {
+    "start": "2026-12-21",
+    "wake": "07:00",
+    "bed": "23:00",
+    "training_days": [
+      1,
+      3
+    ],
+    "conditions": [],
+    "missed": []
+  },
+  "weekly": {
+    "cold": {
+      "sessions": 3,
+      "minutes": 11,
+      "days": [
+        0,
+        2,
+        5
+      ]
+    },
+    "box": {
+      "sessions": 2,
+      "days": [
+        4,
+        6
+      ]
+    },
+    "missed": []
+  },
+  "morning_line": "0 of 14 mornings",
+  "notes": [],
+  "days": [
+    {
+      "date": "2026-12-21",
+      "weekday": "Mon",
+      "state": "default",
+      "headline": "A normal day. Light, movement, and one block of real work.",
+      "slots": 15,
+      "prompts": 3,
+      "dropped": [],
+      "weekly": [
+        {
+          "protocol_id": "cold.exposure",
+          "minutes": 4,
+          "note": ""
+        }
+      ]
+    },
+    {
+      "date": "2026-12-22",
+      "weekday": "Tue",
+      "state": "default",
+      "headline": "A normal day. Light, movement, and one block of real work.",
+      "slots": 15,
+      "prompts": 3,
+      "dropped": [],
+      "weekly": []
+    },
+    {
+      "date": "2026-12-23",
+      "weekday": "Wed",
+      "state": "default",
+      "headline": "A normal day. Light, movement, and one block of real work.",
+      "slots": 15,
+      "prompts": 3,
+      "dropped": [],
+      "weekly": [
+        {
+          "protocol_id": "cold.exposure",
+          "minutes": 4,
+          "note": ""
+        }
+      ]
+    },
+    {
+      "date": "2026-12-24",
+      "weekday": "Thu",
+      "state": "default",
+      "headline": "A normal day. Light, movement, and one block of real work.",
+      "slots": 15,
+      "prompts": 3,
+      "dropped": [],
+      "weekly": []
+    },
+    {
+      "date": "2026-12-25",
+      "weekday": "Fri",
+      "state": "default",
+      "headline": "A normal day. Light, movement, and one block of real work.",
+      "slots": 15,
+      "prompts": 3,
+      "dropped": [],
+      "weekly": [
+        {
+          "protocol_id": "breath.box",
+          "minutes": 3,
+          "note": ""
+        }
+      ]
+    },
+    {
+      "date": "2026-12-26",
+      "weekday": "Sat",
+      "state": "default",
+      "headline": "A normal day. Light, movement, and one block of real work.",
+      "slots": 15,
+      "prompts": 3,
+      "dropped": [],
+      "weekly": [
+        {
+          "protocol_id": "cold.exposure",
+          "minutes": 3,
+          "note": ""
+        }
+      ]
+    },
+    {
+      "date": "2026-12-27",
+      "weekday": "Sun",
+      "state": "default",
+      "headline": "A normal day. Light, movement, and one block of real work.",
+      "slots": 15,
+      "prompts": 3,
+      "dropped": [],
+      "weekly": [
+        {
+          "protocol_id": "breath.box",
+          "minutes": 3,
+          "note": ""
+        }
+      ]
+    }
+  ]
+}

@@ -44,10 +44,19 @@ def dose_summary(lib):
                 verified[g["verified"]] = verified.get(g["verified"], 0) + 1
     graded = sum(counts.values())
     evidence = counts.get("tested", 0) + counts.get("within_tested_range", 0)
-    if evidence and verified.get("abstract_read", 0) == evidence:
+    methods = verified.get("methods_read", 0)
+    abstracts = verified.get("abstract_read", 0)
+    if evidence and abstracts == evidence:
         study_clause = f"{evidence} rest on a study, all read at abstract level"
+    elif evidence and methods == evidence:
+        study_clause = f"{evidence} rest on a study, all read at methods level"
     else:
-        study_clause = f"{evidence} rest on a study ({verified.get('abstract_read', 0)} read at abstract level)"
+        parts = []
+        if methods:
+            parts.append(f"{methods} read at methods level")
+        if abstracts:
+            parts.append(f"{abstracts} read at abstract level")
+        study_clause = f"{evidence} rest on a study ({', '.join(parts)})"
     sentence = (
         f"Of {graded} numbers in this library, {counts.get('his_heuristic', 0)} are Huberman's judgement rather than tested, "
         f"{study_clause}, and {counts.get('app_default', 0)} are ours."

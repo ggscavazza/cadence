@@ -21,6 +21,8 @@ STEPS = [
     ("contract tests", ["test_contract.py"]),
     ("day tests", ["test_day.py"]),
     ("week tests", ["test_week.py"]),
+    ("fixtures", ["fixtures.py", "--check"]),
+    ("week fixtures", ["week_fixtures.py", "--check"]),
 ]
 
 
@@ -28,7 +30,7 @@ def main():
     failed = []
     for name, cmd in STEPS:
         print(f"== {name}", flush=True)
-        r = subprocess.run([sys.executable, os.path.join(HERE, cmd[0])], cwd=HERE)
+        r = subprocess.run([sys.executable, os.path.join(HERE, cmd[0])] + cmd[1:], cwd=HERE)
         if r.returncode != 0:
             failed.append(name)
     if failed:

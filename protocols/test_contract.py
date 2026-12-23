@@ -139,6 +139,8 @@ class Contract(unittest.TestCase):
         the planner branches on it, so each flag's declared effect has to show
         up as a different day.
         """
+        self.assertGreaterEqual(len(simulate.FLAGS) + len(simulate.YESTERDAY_KEYS), 7,
+                                "this test would pass with no flags to check")
         base = simulate.build_day(self.lib, flags=[])
         def signature(plan):
             return (
@@ -171,6 +173,8 @@ class Contract(unittest.TestCase):
                 tuple(sorted(plan["dropped"])),
             )
         scheduled = {s["protocol_id"] for s in base["slots"]}
+        self.assertGreaterEqual(sum(len(p.get("contraindications", [])) for p in self.protocols), 10,
+                                "this test would pass with no gates to check")
         baseline = signature(base)
         for p in self.protocols:
             for c in p.get("contraindications", []):
@@ -208,6 +212,76 @@ class Contract(unittest.TestCase):
         for p in self.protocols:
             for c in p.get("contraindications", []):
                 self.assertGreaterEqual(len(c["note"]), 20, f"{p['id']} / {c['condition']} note too short to explain anything")
+
+    def test_every_state_has_a_fixture(self):
+        """The screen loop builds against these, so a state with no fixture is a
+        screen state nobody has designed."""
+        import glob
+        self.assertGreaterEqual(len(simulate.STATES), 8, "this test would pass with no states to check")
+        states = set()
+        for path in glob.glob(os.path.join(HERE, "fixtures", "*.json")):
+            if path.endswith("index.json"):
+                continue
+            with open(path, encoding="utf-8") as f:
+                fixture = json.load(f)
+            for key in ("state", "headline", "slots", "notes", "dropped", "clinician"):
+                self.assertIn(key, fixture, f"{path} has no {key}")
+            states.add(fixture["state"])
+        for state in simulate.STATES:
+            self.assertIn(state["key"], states, f"no fixture for state {state['key']}")
+
+    def test_fixtures_are_not_stale(self):
+        import subprocess
+        r = subprocess.run([sys.executable, os.path.join(HERE, "fixtures.py"), "--check"],
+                           capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_every_disclosure_names_its_paper(self):
+        """A caveat that cannot say which paper it is about cannot answer 'says who?'."""
+        vocabulary = {"authorship", "funding", "sample", "design", "registration", "peer_review"}
+        total = sum(len(p["evidence"].get("disclosures") or []) for p in self.protocols)
+        self.assertGreaterEqual(total, 4, "this test would pass with no disclosures to check")
+        for p in self.protocols:
+            papers = {pap.get("key") for pap in p["evidence"].get("papers", [])}
+            for d in p["evidence"].get("disclosures", []) or []:
+                self.assertIsInstance(d, dict, f"{p['id']} has a string disclosure")
+                self.assertIn(d["key"], papers, f"{p['id']} discloses about {d['key']}, which is not one of its papers")
+                self.assertTrue(d["covers"], f"{p['id']} / {d['key']} has an empty covers list")
+                for c in d["covers"]:
+                    self.assertIn(c, vocabulary, f"{p['id']} / {d['key']} covers {c}, which is not in the vocabulary")
+                self.assertGreaterEqual(len(d["text"]), 40, f"{p['id']} / {d['key']} disclosure is too short to say anything")
+
+    def test_the_suites_have_something_to_check(self):
+        """Guard the denominators, named, in one place.
+
+        Every rule below is vacuous when its collection is empty: "no
+        reference-only entry is ever scheduled" passes with no reference-only
+        entries, "every disclosure names its paper" passes with no disclosures.
+        This fails loudly and names the collection instead.
+        """
+        with open(os.path.join(HERE, "protocols.id-lock.json"), encoding="utf-8") as f:
+            ids = json.load(f)["ids"]
+        with open(os.path.join(HERE, "papers.lock.json"), encoding="utf-8") as f:
+            papers_lock = json.load(f)["papers"]
+        counts = {
+            "protocols": len(self.protocols),
+            "reference-only entries": sum(1 for p in self.protocols if p.get("optionality") == "reference_only"),
+            "entries with disclosures": sum(1 for p in self.protocols if p["evidence"].get("disclosures")),
+            "entries with papers": sum(1 for p in self.protocols if p["evidence"].get("papers")),
+            "entries with claim tiers": sum(1 for p in self.protocols if p["evidence"].get("claim_tiers")),
+            "entries with contraindications": sum(1 for p in self.protocols if p.get("contraindications")),
+            "day phases": len(self.lib["day"].get("phases", [])),
+            "locked ids": len(ids),
+            "locked papers": len(papers_lock),
+        }
+        # A floor, not an expectation. Guards catch a collection going to zero;
+        # they do not catch one shrinking from four to two. A count assertion
+        # would, and it would also fail every time an entry is legitimately added
+        # or removed, which trains people to update the number without reading
+        # it. The floor is where this stops, deliberately.
+        empty = [name for name, n in counts.items() if n < 1]
+        self.assertEqual(empty, [], f"these collections are empty, so their rules check nothing: {empty}")
+        self.assertEqual(counts["protocols"], len(ids), "the id lock and the data disagree on how many protocols exist")
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

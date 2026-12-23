@@ -1,0 +1,113 @@
+{
+  "name": "collapsed",
+  "why": "A collapsed day. Three things still happen.",
+  "input": {
+    "date": "2026-12-23",
+    "wake": "07:00",
+    "bed": "23:00",
+    "flags": [
+      "minimal"
+    ],
+    "yesterday": {},
+    "conditions": []
+  },
+  "state": "minimal",
+  "headline": "A collapsed day. Three things still happen: light, the caffeine cut-off, lights down.",
+  "slots": [
+    {
+      "protocol_id": "light.morning",
+      "start": 425,
+      "end": 435,
+      "clock": null,
+      "phase": "phase.wake",
+      "role": "anchor",
+      "prompt": true
+    },
+    {
+      "protocol_id": "caffeine.cutoff",
+      "start": 780,
+      "end": 780,
+      "clock": null,
+      "phase": "phase.midday",
+      "role": "anchor",
+      "prompt": false
+    },
+    {
+      "protocol_id": "light.evening-dim",
+      "start": 1080,
+      "end": 1080,
+      "clock": null,
+      "phase": "phase.evening",
+      "role": "anchor",
+      "prompt": true
+    }
+  ],
+  "notes": [
+    "minimal day: only the anchors and the evening dim are shown"
+  ],
+  "dropped": [
+    {
+      "protocol_id": "sleep.consistency",
+      "reason": "minimal day"
+    },
+    {
+      "protocol_id": "move.morning",
+      "reason": "minimal day"
+    },
+    {
+      "protocol_id": "caffeine.delay",
+      "reason": "minimal day"
+    },
+    {
+      "protocol_id": "focus.block",
+      "reason": "minimal day"
+    },
+    {
+      "protocol_id": "focus.visual",
+      "reason": "minimal day"
+    },
+    {
+      "protocol_id": "focus.meditation",
+      "reason": "minimal day"
+    },
+    {
+      "protocol_id": "food.post-meal-walk",
+      "reason": "minimal day"
+    },
+    {
+      "protocol_id": "rest.nsdr",
+      "reason": "minimal day"
+    },
+    {
+      "protocol_id": "light.afternoon",
+      "reason": "minimal day"
+    },
+    {
+      "protocol_id": "food.post-meal-walk",
+      "reason": "minimal day"
+    },
+    {
+      "protocol_id": "food.window",
+      "reason": "minimal day"
+    },
+    {
+      "protocol_id": "breath.cyclic-sighing",
+      "reason": "minimal day"
+    },
+    {
+      "protocol_id": "sleep.winddown",
+      "reason": "minimal day"
+    },
+    {
+      "protocol_id": "sleep.environment",
+      "reason": "minimal day"
+    }
+  ],
+  "clinician": [],
+  "counts": {
+    "slots": 3,
+    "prompts": 2,
+    "notes": 1,
+    "dropped": 14
+  }
+}

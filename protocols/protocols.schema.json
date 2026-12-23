@@ -520,9 +520,10 @@
                   "verified": {
                     "enum": [
                       "abstract_read",
+                      "methods_read",
                       "as_described"
                     ],
-                    "description": "Required when the basis is tested or within_tested_range. abstract_read means someone building or reviewing this library opened the paper and saw the number; as_described means it comes from Huberman's description and the paper was not opened."
+                    "description": "Required when the basis is tested or within_tested_range. methods_read means the paper's methods section was read and it states the dose directly; abstract_read means only the abstract was read and it implies the dose; as_described means it comes from Huberman's description and the paper was not opened."
                   },
                   "verified_note": {
                     "type": "string"
@@ -542,8 +543,10 @@
                       "value": {
                         "enum": [
                           "abstract_read",
+                          "methods_read",
                           "as_described"
-                        ]
+                        ],
+                        "description": "Required when the basis is tested or within_tested_range. methods_read means the paper's methods section was read and it states the dose directly; abstract_read means only the abstract was read and it implies the dose; as_described means it comes from Huberman's description and the paper was not opened."
                       },
                       "reason": {
                         "type": "string"
@@ -648,8 +651,41 @@
             },
             "disclosures": {
               "type": "array",
+              "description": "Caveats about the evidence itself, each attached to the paper it qualifies. A disclosure that cannot name its paper cannot answer 'says who?'.",
               "items": {
-                "type": "string"
+                "type": "object",
+                "required": [
+                  "key",
+                  "covers",
+                  "text"
+                ],
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "description": "The key of the paper in this protocol's papers list that the disclosure is about."
+                  },
+                  "covers": {
+                    "type": "array",
+                    "minItems": 1,
+                    "description": "Which parts of the evidence the disclosure qualifies.",
+                    "items": {
+                      "enum": [
+                        "authorship",
+                        "funding",
+                        "sample",
+                        "design",
+                        "registration",
+                        "peer_review"
+                      ]
+                    }
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 40,
+                    "description": "The caveat in one or two sentences, as the app will show it."
+                  }
+                },
+                "additionalProperties": false
               }
             },
             "claim_tiers": {

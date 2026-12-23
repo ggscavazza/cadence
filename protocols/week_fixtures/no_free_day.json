@@ -1,0 +1,111 @@
+{
+  "name": "no_free_day",
+  "why": "Nowhere to move the session, so the week goes short.",
+  "input": {
+    "start": "2026-12-21",
+    "wake": "07:00",
+    "bed": "23:00",
+    "training_days": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "conditions": [],
+    "missed": [
+      6
+    ]
+  },
+  "weekly": {
+    "cold": {
+      "sessions": 0,
+      "minutes": 0,
+      "days": []
+    },
+    "box": {
+      "sessions": 0,
+      "days": []
+    },
+    "missed": [
+      6
+    ]
+  },
+  "morning_line": "0 of 14 mornings",
+  "notes": [
+    "cold on day 6 was missed and there was no free later day: the week is short by its minutes, which is fine"
+  ],
+  "days": [
+    {
+      "date": "2026-12-21",
+      "weekday": "Mon",
+      "state": "default",
+      "headline": "A normal day. Light, movement, and one block of real work.",
+      "slots": 15,
+      "prompts": 3,
+      "dropped": [],
+      "weekly": []
+    },
+    {
+      "date": "2026-12-22",
+      "weekday": "Tue",
+      "state": "default",
+      "headline": "A normal day. Light, movement, and one block of real work.",
+      "slots": 15,
+      "prompts": 3,
+      "dropped": [],
+      "weekly": []
+    },
+    {
+      "date": "2026-12-23",
+      "weekday": "Wed",
+      "state": "default",
+      "headline": "A normal day. Light, movement, and one block of real work.",
+      "slots": 15,
+      "prompts": 3,
+      "dropped": [],
+      "weekly": []
+    },
+    {
+      "date": "2026-12-24",
+      "weekday": "Thu",
+      "state": "default",
+      "headline": "A normal day. Light, movement, and one block of real work.",
+      "slots": 15,
+      "prompts": 3,
+      "dropped": [],
+      "weekly": []
+    },
+    {
+      "date": "2026-12-25",
+      "weekday": "Fri",
+      "state": "default",
+      "headline": "A normal day. Light, movement, and one block of real work.",
+      "slots": 15,
+      "prompts": 3,
+      "dropped": [],
+      "weekly": []
+    },
+    {
+      "date": "2026-12-26",
+      "weekday": "Sat",
+      "state": "default",
+      "headline": "A normal day. Light, movement, and one block of real work.",
+      "slots": 15,
+      "prompts": 3,
+      "dropped": [],
+      "weekly": []
+    },
+    {
+      "date": "2026-12-27",
+      "weekday": "Sun",
+      "state": "default",
+      "headline": "A normal day. Light, movement, and one block of real work.",
+      "slots": 15,
+      "prompts": 3,
+      "dropped": [],
+      "weekly": []
+    }
+  ]
+}

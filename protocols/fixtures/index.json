@@ -1,0 +1,51 @@
+{
+  "generated_from": "simulate.py",
+  "date": "2026-12-23",
+  "cases": [
+    {
+      "name": "ordinary",
+      "state": "default",
+      "why": "Nothing unusual. The baseline day."
+    },
+    {
+      "name": "short_night",
+      "state": "short_night",
+      "why": "Six hours or less. Wake time held, training moves later in the week."
+    },
+    {
+      "name": "hard_session_yesterday",
+      "state": "hard_training",
+      "why": "A hard session yesterday, so the load comes off today."
+    },
+    {
+      "name": "heat",
+      "state": "heat",
+      "why": "Chennai in the hot months: outside early, indoors at midday."
+    },
+    {
+      "name": "travelling",
+      "state": "travelling",
+      "why": "New time zone. Anchors go to local time and the day is not counted as missed."
+    },
+    {
+      "name": "sick",
+      "state": "sick",
+      "why": "Unwell: no training, no cold, light and the cut-off still count."
+    },
+    {
+      "name": "collapsed",
+      "state": "minimal",
+      "why": "A collapsed day. Three things still happen."
+    },
+    {
+      "name": "short_night_and_hard_session",
+      "state": "short_night_and_hard_training",
+      "why": "Both at once: the worst combination the day model knows about, and the only state with no other fixture."
+    },
+    {
+      "name": "clinician",
+      "state": "default",
+      "why": "A condition that routes to a clinician, shown on a day that schedules the protocol it gates."
+    }
+  ]
+}

@@ -1,0 +1,167 @@
+{
+  "name": "short_night_and_hard_session",
+  "why": "Both at once: the worst combination the day model knows about, and the only state with no other fixture.",
+  "input": {
+    "date": "2026-12-23",
+    "wake": "07:00",
+    "bed": "23:00",
+    "flags": [
+      "short_night"
+    ],
+    "yesterday": {
+      "hard_training": true
+    },
+    "conditions": []
+  },
+  "state": "short_night_and_hard_training",
+  "headline": "Yesterday was a hard session and a short night. Today is light, movement and an early night.",
+  "slots": [
+    {
+      "protocol_id": "sleep.consistency",
+      "start": 420,
+      "end": 420,
+      "clock": null,
+      "phase": "phase.wake",
+      "role": "anchor",
+      "prompt": false
+    },
+    {
+      "protocol_id": "light.morning",
+      "start": 425,
+      "end": 435,
+      "clock": null,
+      "phase": "phase.wake",
+      "role": "anchor",
+      "prompt": true
+    },
+    {
+      "protocol_id": "move.morning",
+      "start": 435,
+      "end": 445,
+      "clock": null,
+      "phase": "phase.wake",
+      "role": "core",
+      "prompt": false
+    },
+    {
+      "protocol_id": "caffeine.delay",
+      "start": 510,
+      "end": 510,
+      "clock": null,
+      "phase": "phase.morning",
+      "role": "core",
+      "prompt": false
+    },
+    {
+      "protocol_id": "focus.block",
+      "start": 540,
+      "end": 630,
+      "clock": null,
+      "phase": "phase.morning",
+      "role": "core",
+      "prompt": true
+    },
+    {
+      "protocol_id": "caffeine.cutoff",
+      "start": 780,
+      "end": 780,
+      "clock": null,
+      "phase": "phase.midday",
+      "role": "anchor",
+      "prompt": false
+    },
+    {
+      "protocol_id": "food.post-meal-walk",
+      "start": 795,
+      "end": 805,
+      "clock": null,
+      "phase": "phase.midday",
+      "role": "core",
+      "prompt": false
+    },
+    {
+      "protocol_id": "rest.nsdr",
+      "start": 900,
+      "end": 910,
+      "clock": null,
+      "phase": "phase.midday",
+      "role": "core",
+      "prompt": false
+    },
+    {
+      "protocol_id": "light.afternoon",
+      "start": 960,
+      "end": 970,
+      "clock": null,
+      "phase": "phase.afternoon",
+      "role": "core",
+      "prompt": false
+    },
+    {
+      "protocol_id": "light.evening-dim",
+      "start": 1080,
+      "end": 1080,
+      "clock": null,
+      "phase": "phase.evening",
+      "role": "anchor",
+      "prompt": true
+    },
+    {
+      "protocol_id": "food.window",
+      "start": 1200,
+      "end": 1200,
+      "clock": null,
+      "phase": "phase.evening",
+      "role": "anchor",
+      "prompt": false
+    },
+    {
+      "protocol_id": "food.post-meal-walk",
+      "start": 1215,
+      "end": 1225,
+      "clock": null,
+      "phase": "phase.evening",
+      "role": "core",
+      "prompt": false
+    },
+    {
+      "protocol_id": "breath.cyclic-sighing",
+      "start": 1260,
+      "end": 1265,
+      "clock": null,
+      "phase": "phase.evening",
+      "role": "core",
+      "prompt": false
+    },
+    {
+      "protocol_id": "sleep.winddown",
+      "start": 1290,
+      "end": 1310,
+      "clock": null,
+      "phase": "phase.evening",
+      "role": "core",
+      "prompt": false
+    },
+    {
+      "protocol_id": "sleep.environment",
+      "start": 1350,
+      "end": 1350,
+      "clock": null,
+      "phase": "phase.bed",
+      "role": "anchor",
+      "prompt": false
+    }
+  ],
+  "notes": [
+    "hard session yesterday: no second session today, keep the walk easy, no cold within four hours",
+    "short night: wake time held, training moves later in the week, NSDR in the afternoon"
+  ],
+  "dropped": [],
+  "clinician": [],
+  "counts": {
+    "slots": 15,
+    "prompts": 3,
+    "notes": 2,
+    "dropped": 0
+  }
+}

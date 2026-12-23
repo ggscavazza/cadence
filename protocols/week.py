@@ -79,8 +79,40 @@ def morning_line(done_dates, today, window=14):
     return f"{count} of {window} mornings"
 
 
-def week_plan(lib, start, wake="07:00", bed="23:00", flags_by_date=None, training_days=(), mornings_done=(), conditions=()):
+def reschedule(missed_days, sessions, cold_days, training, minutes, days_available=range(7)):
+    """Move a missed session to a free later day; never double the minutes.
+
+    A missed cold session is not owed: the week total goes short and that is the
+    whole cost. Doubling it the next day would break the weekly dose and turn a
+    normal week into a debt.
+    """
+    cold_days = list(cold_days)
+    minutes = dict(minutes)
+    notes = []
+    for day in sorted(missed_days):
+        if day not in cold_days:
+            continue
+        free = [d for d in sorted(days_available)
+                if d > day and d not in cold_days and d not in training]
+        spaced = [d for d in free if all(abs(d - c) >= 2 for c in cold_days)]
+        moved = spaced or free
+        cold_days.remove(day)
+        if not moved:
+            notes.append(f"cold on day {day} was missed and there was no free later day: the week is short by its minutes, which is fine")
+            continue
+        target = moved[0]
+        adjacent = any(abs(target - c) < 2 for c in cold_days)
+        cold_days.append(target)
+        minutes[target] = minutes.pop(day)
+        notes.append(f"cold on day {day} was missed and moved to day {target}, same minutes, not doubled")
+        if adjacent:
+            notes.append(f"day {target} sits next to another cold session; allowed, since the only hard rules are no cold after resistance training and no breath-holds, but not the roomiest week")
+    return sorted(cold_days), minutes, notes
+
+
+def week_plan(lib, start, wake="07:00", bed="23:00", flags_by_date=None, training_days=(), mornings_done=(), conditions=(), missed=()):
     flags_by_date = flags_by_date or {}
+    missed = {missed} if isinstance(missed, int) else set(missed or ())
     by_id = {p["id"]: p for p in lib["protocols"]}
     cold = by_id["cold.exposure"]["practice"]["per_week"]
     box = by_id["breath.box"]["practice"]["per_week"]
@@ -92,6 +124,13 @@ def week_plan(lib, start, wake="07:00", bed="23:00", flags_by_date=None, trainin
     box_sessions = min(box["max_sessions"], max(box["min_sessions"], 2))
     box_days = spread_days(box_sessions, avoid=set(cold_days) | training)
 
+    cold_min = dict(zip(sorted(cold_days), cold_minutes))
+    if missed:
+        cold_days, cold_min, moved_notes = reschedule(missed, cold_sessions, cold_days, training, cold_min)
+        cold_days = sorted(cold_days)
+    else:
+        moved_notes = []
+
     days = []
     for i in range(7):
         d = start + timedelta(days=i)
@@ -99,7 +138,7 @@ def week_plan(lib, start, wake="07:00", bed="23:00", flags_by_date=None, trainin
         plan["weekday"] = d.strftime("%a")
         plan["weekly"] = []
         if i in cold_days:
-            plan["weekly"].append({"protocol_id": "cold.exposure", "minutes": cold_minutes[cold_days.index(i)],
+            plan["weekly"].append({"protocol_id": "cold.exposure", "minutes": cold_min[i],
                                    "note": gate_note(by_id["cold.exposure"], conditions)})
         if i in box_days:
             plan["weekly"].append({"protocol_id": "breath.box", "minutes": 3,
@@ -107,7 +146,7 @@ def week_plan(lib, start, wake="07:00", bed="23:00", flags_by_date=None, trainin
         days.append(plan)
 
     total_cold = sum(s["minutes"] for d in days for s in d["weekly"] if s["protocol_id"] == "cold.exposure")
-    notes = []
+    notes = list(moved_notes)
     if training & set(cold_days):
         notes.append("cold lands on a training day: do it before the session, never within four hours after")
     return {
@@ -116,6 +155,7 @@ def week_plan(lib, start, wake="07:00", bed="23:00", flags_by_date=None, trainin
         "weekly": {
             "cold": {"sessions": len(cold_days), "minutes": total_cold, "days": sorted(cold_days)},
             "box": {"sessions": len(box_days), "days": sorted(box_days)},
+            "missed": sorted(missed),
         },
         "morning_line": morning_line(mornings_done, start + timedelta(days=6)),
         "notes": notes,
