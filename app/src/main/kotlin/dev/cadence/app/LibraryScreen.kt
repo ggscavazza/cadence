@@ -1,4 +1,4 @@
-package dev.setlist.app
+package dev.cadence.app
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -30,12 +30,12 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.setlist.core.Category
-import dev.setlist.core.Equipment
-import dev.setlist.core.Exercise
-import dev.setlist.core.LibraryIndex
-import dev.setlist.core.Pattern
-import dev.setlist.core.Profile
+import dev.cadence.core.Category
+import dev.cadence.core.Equipment
+import dev.cadence.core.Exercise
+import dev.cadence.core.LibraryIndex
+import dev.cadence.core.Pattern
+import dev.cadence.core.Profile
 
 /**
  * 897 exercises, and a way in that is not a scroll: search, what you have, what
@@ -68,29 +68,38 @@ fun LibraryScreen(
         SearchField(query, onChange = { query = it })
 
         Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Choice("My kit", onlyMyKit) { onlyMyKit = !onlyMyKit }
-            Choice("All", !onlyMyKit) { onlyMyKit = false }
-        }
+        WrappingChoices(
+            labels = listOf("My kit", "All"),
+            selected = { if (it == "All") !onlyMyKit else onlyMyKit },
+            onClick = { onlyMyKit = it == "My kit" }
+        )
         Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Category.entries.forEach { option ->
-                Choice(option.label, category == option) {
-                    category = if (category == option) null else option
-                }
+        WrappingChoices(
+            labels = Category.entries.map { it.label },
+            selected = { label -> category?.label == label },
+            onClick = { label ->
+                val picked = Category.entries.firstOrNull { it.label == label }
+                category = if (category == picked) null else picked
             }
-        }
+        )
         Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf(Pattern.Push, Pattern.Pull, Pattern.Squat, Pattern.Hinge, Pattern.Core, Pattern.Cardio).forEach { option ->
-                Choice(option.name, pattern == option) {
-                    pattern = if (pattern == option) null else option
-                }
+        WrappingChoices(
+            labels = listOf(Pattern.Push, Pattern.Pull, Pattern.Squat, Pattern.Hinge, Pattern.Core, Pattern.Cardio)
+                .map { it.name },
+            selected = { name -> pattern?.name == name },
+            onClick = { name ->
+                val picked = Pattern.entries.firstOrNull { it.name == name }
+                pattern = if (pattern == picked) null else picked
             }
-        }
+        )
 
         Spacer(Modifier.height(12.dp))
-        Text("${results.size} exercises", color = Ink.muted, fontSize = 12.sp)
+        Text(
+            text = if (onlyMyKit) "${results.size} of ${index.all.size} exercises, with your kit"
+            else "${results.size} of ${index.all.size} exercises",
+            color = Ink.muted,
+            fontSize = 12.sp
+        )
         Spacer(Modifier.height(6.dp))
 
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -184,9 +193,9 @@ fun ExerciseDetailScreen(exercise: Exercise?, onBack: () -> Unit) {
         Spacer(Modifier.height(16.dp))
         Text(
             text = "id ${exercise.slug} · " + when (exercise.metSource) {
-                dev.setlist.core.MetSource.Movekit -> "MET from the exercise index"
-                dev.setlist.core.MetSource.Compendium -> "MET from the Compendium of Physical Activities"
-                dev.setlist.core.MetSource.Default -> "no measured MET: kcal shown as an estimate"
+                dev.cadence.core.MetSource.Movekit -> "MET from the exercise index"
+                dev.cadence.core.MetSource.Compendium -> "MET from the Compendium of Physical Activities"
+                dev.cadence.core.MetSource.Default -> "no measured MET: kcal shown as an estimate"
             },
             color = Ink.muted,
             fontSize = 10.sp

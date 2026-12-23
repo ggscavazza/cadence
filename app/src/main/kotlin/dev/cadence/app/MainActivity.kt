@@ -1,4 +1,4 @@
-package dev.setlist.app
+package dev.cadence.app
 
 import android.Manifest
 import android.content.Context
@@ -36,29 +36,29 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
-import dev.setlist.core.ActiveProgram
-import dev.setlist.core.CustomPlan
-import dev.setlist.core.Exercise
-import dev.setlist.core.LoggedSession
-import dev.setlist.core.Program
-import dev.setlist.core.Programs
-import dev.setlist.core.Profile
-import dev.setlist.core.Schedule
-import dev.setlist.core.Session
-import dev.setlist.core.SessionRun
-import dev.setlist.core.TrainingState
+import dev.cadence.core.ActiveProgram
+import dev.cadence.core.CustomPlan
+import dev.cadence.core.Exercise
+import dev.cadence.core.LoggedSession
+import dev.cadence.core.Program
+import dev.cadence.core.Programs
+import dev.cadence.core.Profile
+import dev.cadence.core.Schedule
+import dev.cadence.core.Session
+import dev.cadence.core.SessionRun
+import dev.cadence.core.TrainingState
 import java.time.LocalDate
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            SetlistTheme {
+            CadenceTheme {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    SetlistApp()
+                    CadenceApp()
                 }
             }
         }
@@ -77,10 +77,10 @@ sealed interface Screen {
     data class ExerciseDetail(val slug: String) : Screen
 }
 
-private enum class Tab(val label: String) { Today("Today"), Plans("Plans"), Progress("Progress"), Library("Library") }
+private enum class Tab(val label: String) { Today("Today"), Plans("Plans"), Progress("Progress") }
 
 @Composable
-private fun SetlistApp() {
+private fun CadenceApp() {
     val context = LocalContext.current
     val store = remember { Store(context) }
     var screen by remember { mutableStateOf<Screen>(Screen.Today) }
@@ -88,7 +88,11 @@ private fun SetlistApp() {
     var profile by remember { mutableStateOf(store.profile) }
     var running by remember { mutableStateOf<SessionRun?>(null) }
 
-    val records by produceState(emptyList<Exercise>(), Unit) { value = Library.load(context) }
+    // Parsing 900 records and merging the built-ins is not first-frame work: it runs
+    // off the main thread and the screens render their loading state until it lands.
+    val records by produceState(emptyList<Exercise>(), Unit) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Library.load(context) }
+    }
     val index = remember(records) { Library.index(records) }
 
     val today = LocalDate.now()
@@ -146,6 +150,12 @@ private fun SetlistApp() {
                     activeProgram = activeProgram,
                     active = training.active,
                     librarySize = records.size,
+                    needsWeight = !store.hasWeight,
+                    onSetWeight = { kg ->
+                        store.weightKg = kg
+                        profile = store.profile
+                        version += 1
+                    },
                     onStart = {
                         session?.let {
                             askForNotifications()
@@ -153,7 +163,8 @@ private fun SetlistApp() {
                         }
                     },
                     onSetup = { screen = Screen.Setup },
-                    onPlans = { screen = Screen.Plans }
+                    onPlans = { screen = Screen.Plans },
+                    onLibrary = { screen = Screen.Library }
                 )
 
                 Screen.Plans -> PlansScreen(
@@ -162,7 +173,7 @@ private fun SetlistApp() {
                     onOpenProgram = { id -> screen = Screen.ProgramDetail(id) },
                     onEditPlan = { id -> screen = Screen.PlanEditor(id) },
                     onNewPlan = {
-                        val plan = dev.setlist.core.CustomPlans.newPlan("My plan")
+                        val plan = dev.cadence.core.CustomPlans.newPlan("My plan")
                         store.savePlan(plan)
                         store.selectedPlanId = plan.id
                         version += 1
@@ -224,7 +235,7 @@ private fun SetlistApp() {
                 Screen.Setup -> SetupScreen(
                     profile = profile,
                     equipmentOptions = remember(records) {
-                        index.equipmentInUse().filter { it != dev.setlist.core.Equipment.Bodyweight }
+                        index.equipmentInUse().filter { it != dev.cadence.core.Equipment.Bodyweight }
                     },
                     onSave = { updated ->
                         profile = updated
@@ -245,7 +256,7 @@ private fun SetlistApp() {
                 Screen.Today -> Tab.Today
                 Screen.Plans, is Screen.ProgramDetail, is Screen.PlanEditor -> Tab.Plans
                 Screen.Progress -> Tab.Progress
-                Screen.Library, is Screen.ExerciseDetail -> Tab.Library
+                Screen.Library, is Screen.ExerciseDetail -> Tab.Today
                 Screen.Setup -> Tab.Today
             },
             onSelect = { tab ->
@@ -253,7 +264,6 @@ private fun SetlistApp() {
                     Tab.Today -> Screen.Today
                     Tab.Plans -> Screen.Plans
                     Tab.Progress -> Screen.Progress
-                    Tab.Library -> Screen.Library
                 }
             }
         )

@@ -9,7 +9,7 @@
 
     <application
         android:allowBackup="true"
-        android:label="Setlist"
+        android:label="Cadence"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.NoActionBar">
 

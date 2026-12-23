@@ -1,15 +1,15 @@
-package dev.setlist.app
+package dev.cadence.app
 
 import android.content.Context
-import dev.setlist.core.ActiveProgram
-import dev.setlist.core.CustomPlan
-import dev.setlist.core.CustomPlans
-import dev.setlist.core.Difficulty
-import dev.setlist.core.Equipment
-import dev.setlist.core.LoggedSession
-import dev.setlist.core.Profile
-import dev.setlist.core.SessionLog
-import dev.setlist.core.TrainingState
+import dev.cadence.core.ActiveProgram
+import dev.cadence.core.CustomPlan
+import dev.cadence.core.CustomPlans
+import dev.cadence.core.Difficulty
+import dev.cadence.core.Equipment
+import dev.cadence.core.LoggedSession
+import dev.cadence.core.Profile
+import dev.cadence.core.SessionLog
+import dev.cadence.core.TrainingState
 
 /**
  * Everything the app keeps on the phone: the profile, the log, the program he is
@@ -17,13 +17,17 @@ import dev.setlist.core.TrainingState
  */
 class Store(context: Context) {
 
-    private val prefs = context.getSharedPreferences("setlist", Context.MODE_PRIVATE)
+    private val prefs = context.getSharedPreferences("cadence", Context.MODE_PRIVATE)
 
     var weightKg: Double
         get() = prefs.getFloat("weight", 72f).toDouble()
         set(value) {
             prefs.edit().putFloat("weight", value.toFloat()).apply()
         }
+
+    /** False until he sets it, so the app never shows energy from a number he never gave. */
+    val hasWeight: Boolean
+        get() = prefs.contains("weight")
 
     var minutes: Int
         get() = prefs.getInt("minutes", 20)

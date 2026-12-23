@@ -1,4 +1,4 @@
-package dev.setlist.core
+package dev.cadence.core
 
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit

@@ -1,4 +1,4 @@
-package dev.setlist.app
+package dev.cadence.app
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,12 +24,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.setlist.core.CustomItem
-import dev.setlist.core.CustomPlan
-import dev.setlist.core.CustomPlans
-import dev.setlist.core.Exercise
-import dev.setlist.core.LibraryIndex
-import dev.setlist.core.Profile
+import dev.cadence.core.CustomItem
+import dev.cadence.core.CustomPlan
+import dev.cadence.core.CustomPlans
+import dev.cadence.core.Exercise
+import dev.cadence.core.LibraryIndex
+import dev.cadence.core.Profile
 
 /**
  * The plan builder.
@@ -97,7 +97,7 @@ fun PlanEditorScreen(
             Column(Modifier.weight(1f)) {
                 Text("Use on Today", color = Ink.text, fontSize = 15.sp)
                 Text(
-                    "Its day for today's weekday shows on the Today screen.",
+                    "Use this plan on Today. The day that matches today's weekday is what you see.",
                     color = Ink.muted,
                     fontSize = 11.sp
                 )
@@ -127,14 +127,17 @@ fun PlanEditorScreen(
                     }
                 }
                 Spacer(Modifier.height(4.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Choice("Any", day.weekday < 0) { save(CustomPlans.setWeekday(current, dayIndex, -1)) }
-                    listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun").forEachIndexed { weekday, label ->
-                        Choice(label, day.weekday == weekday) {
-                            save(CustomPlans.setWeekday(current, dayIndex, weekday))
-                        }
+                val dayNames = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+                WrappingChoices(
+                    labels = listOf("Any day") + dayNames,
+                    selected = { label ->
+                        if (label == "Any day") day.weekday < 0 else dayNames.indexOf(label) == day.weekday
+                    },
+                    onClick = { label ->
+                        val weekday = if (label == "Any day") -1 else dayNames.indexOf(label)
+                        save(CustomPlans.setWeekday(current, dayIndex, weekday))
                     }
-                }
+                )
 
                 Spacer(Modifier.height(10.dp))
                 day.items.forEachIndexed { itemIndex, item ->

@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "dev.setlist.app"
+    namespace = "dev.cadence.app"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "dev.setlist.app"
+        applicationId = "dev.cadence.app"
         minSdk = 26
         targetSdk = 34
         versionCode = 1

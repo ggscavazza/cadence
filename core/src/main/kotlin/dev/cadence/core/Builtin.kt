@@ -1,4 +1,4 @@
-package dev.setlist.core
+package dev.cadence.core
 
 /**
  * Movements the app always has, whatever the shipped library covers.

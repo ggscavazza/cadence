@@ -1,4 +1,4 @@
-package dev.setlist.app
+package dev.cadence.app
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,17 +13,22 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.setlist.core.ActiveProgram
-import dev.setlist.core.LoggedSession
-import dev.setlist.core.Program
-import dev.setlist.core.Profile
-import dev.setlist.core.Session
-import dev.setlist.core.SessionSource
+import dev.cadence.core.ActiveProgram
+import dev.cadence.core.LoggedSession
+import dev.cadence.core.Program
+import dev.cadence.core.Profile
+import dev.cadence.core.Session
+import dev.cadence.core.SessionSource
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
 
@@ -39,10 +44,14 @@ fun TodayScreen(
     activeProgram: Program?,
     active: ActiveProgram?,
     librarySize: Int,
+    needsWeight: Boolean,
+    onSetWeight: (Double) -> Unit,
     onStart: () -> Unit,
     onSetup: () -> Unit,
-    onPlans: () -> Unit
+    onPlans: () -> Unit,
+    onLibrary: () -> Unit
 ) {
+    var weight by remember { mutableStateOf(72.0) }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -51,7 +60,7 @@ fun TodayScreen(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = "SETLIST",
+                text = "CADENCE",
                 color = Ink.muted,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -59,6 +68,7 @@ fun TodayScreen(
             )
             Spacer(Modifier.weight(1f))
             TextButton(onClick = onPlans) { Text("Plans", color = Ink.accent) }
+            TextButton(onClick = onLibrary) { Text("Library", color = Ink.muted) }
             TextButton(onClick = onSetup) { Text("Setup", color = Ink.muted) }
         }
 
@@ -69,6 +79,62 @@ fun TodayScreen(
         )
 
         Spacer(Modifier.height(16.dp))
+
+        if (needsWeight) {
+            Card {
+                Text("Your weight", color = Ink.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "kcal is worked out from your body weight. Until you set it, the app does not show an energy number at all.",
+                    color = Ink.muted,
+                    fontSize = 12.sp
+                )
+                Spacer(Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    SecondaryButton("-2.5") { weight = (weight - 2.5).coerceAtLeast(35.0) }
+                    Text(
+                        text = "${weight.roundToInt()} kg",
+                        color = Ink.text,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.weight(1f)
+                    )
+                    SecondaryButton("+2.5") { weight = (weight + 2.5).coerceAtMost(200.0) }
+                }
+                Spacer(Modifier.height(10.dp))
+                PrimaryButton("Save weight") { onSetWeight(weight) }
+            }
+            Spacer(Modifier.height(12.dp))
+        }
+
+        if (needsWeight) {
+            Card {
+                Text("Your weight", color = Ink.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "kcal is worked out from your body weight. Until you set it, the app shows no energy number at all.",
+                    color = Ink.muted,
+                    fontSize = 12.sp
+                )
+                Spacer(Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    SecondaryButton("-2.5") { weight = (weight - 2.5).coerceAtLeast(35.0) }
+                    Text(
+                        text = "${weight.roundToInt()} kg",
+                        color = Ink.text,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.weight(1f)
+                    )
+                    SecondaryButton("+2.5") { weight = (weight + 2.5).coerceAtMost(200.0) }
+                }
+                Spacer(Modifier.height(10.dp))
+                PrimaryButton("Save weight") { onSetWeight(weight) }
+            }
+            Spacer(Modifier.height(12.dp))
+        }
 
         when {
             session == null -> Card { Text("Loading the library…", color = Ink.muted, fontSize = 15.sp) }
@@ -82,7 +148,7 @@ fun TodayScreen(
                     fontSize = 14.sp
                 )
             }
-            else -> SessionCard(session, activeProgram, active)
+            else -> SessionCard(session, activeProgram, active, showEnergy = !needsWeight)
         }
 
         if (loggedToday != null) {
@@ -136,7 +202,7 @@ fun TodayScreen(
 }
 
 @Composable
-private fun SessionCard(session: Session, program: Program?, active: ActiveProgram?) {
+private fun SessionCard(session: Session, program: Program?, active: ActiveProgram?, showEnergy: Boolean) {
     Card {
         Text(
             text = when (session.source) {
@@ -166,7 +232,15 @@ private fun SessionCard(session: Session, program: Program?, active: ActiveProgr
         Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
             Stat("${session.minutes}", "minutes")
-            Stat("${session.kcal.roundToInt()}", if (session.energyEstimated) "kcal est." else "kcal")
+            if (showEnergy) {
+                if (showEnergy) {
+                Stat("${session.kcal.roundToInt()}", if (session.energyEstimated) "kcal est." else "kcal")
+            } else {
+                Stat("—", "kcal")
+            }
+            } else {
+                Stat("—", "kcal")
+            }
             Stat("${session.sets}", "sets")
         }
 
@@ -198,7 +272,7 @@ private fun SessionCard(session: Session, program: Program?, active: ActiveProgr
                 modifier = Modifier.padding(top = 4.dp)
             )
         }
-        if (session.energyEstimated) {
+        if (session.energyEstimated && showEnergy) {
             Spacer(Modifier.height(10.dp))
             Text(
                 text = "Some of this session has no measured MET, so its kcal is an estimate.",

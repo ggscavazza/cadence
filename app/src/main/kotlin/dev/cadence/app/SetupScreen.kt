@@ -1,4 +1,4 @@
-package dev.setlist.app
+package dev.cadence.app
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -26,9 +26,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.setlist.core.Difficulty
-import dev.setlist.core.Equipment
-import dev.setlist.core.Profile
+import dev.cadence.core.Difficulty
+import dev.cadence.core.Equipment
+import dev.cadence.core.Profile
 import kotlin.math.roundToInt
 
 /** What the app knows about him: weight for the energy maths, and the kit he has. */
@@ -117,7 +117,7 @@ fun SetupScreen(
             "Exercise records: Free Exercise DB, released under the Unlicense. " +
                 "MET values and movement patterns: MoveKit, CC BY 4.0. " +
                 "Start and end drawings: Everkinetic by Greg Priday, CC BY-SA 4.0, " +
-                "recoloured and cropped by Setlist. Pictograms are Setlist's own. " +
+                "recoloured and cropped by Cadence. Pictograms are Cadence's own. " +
                 "No images from Free Exercise DB are shipped. Full notices are in the " +
                 "repository at library/NOTICE.md.",
             color = Ink.muted,

@@ -1,4 +1,4 @@
-package dev.setlist.app
+package dev.cadence.app
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -26,7 +26,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.setlist.core.Exercise
+import dev.cadence.core.Exercise
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -42,6 +42,9 @@ object Art {
     private val cache = object : LruCache<String, Bitmap>(32 * 1024) {
         override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount / 1024
     }
+
+    /** A frame already decoded, so a screen can draw it on its first frame. */
+    fun cached(path: String): Bitmap? = cache.get(path)
 
     suspend fun load(context: Context, path: String): Bitmap? = withContext(Dispatchers.IO) {
         cache.get(path) ?: runCatching {
@@ -60,7 +63,9 @@ fun MovementFrames(
     showCredit: Boolean = true
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val frames by produceState(emptyList<Bitmap>(), exercise.slug) {
+    // Start from whatever is already decoded, so a frame that has been seen once
+    // draws on the first frame instead of after a decode.
+    val frames by produceState(exercise.images.mapNotNull { Art.cached(it) }, exercise.slug) {
         value = exercise.images.mapNotNull { Art.load(context, it) }
     }
 
@@ -70,12 +75,12 @@ fun MovementFrames(
                 Box(
                     Modifier
                         .weight(1f)
-                        .height(height.dp)
+                        .height(60.dp)
                         .clip(RoundedCornerShape(12.dp))
                         .background(Ink.surfaceHigh),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("no frames", color = Ink.muted, fontSize = 12.sp)
+                    Text("no drawing for this movement", color = Ink.muted, fontSize = 11.sp)
                 }
             } else {
                 frames.take(2).forEachIndexed { index, bitmap ->
@@ -114,7 +119,7 @@ fun MovementFrames(
                 text = when {
                     credit != null -> "$credit · drawing, not a photo of this exact set"
                     exercise.images.isEmpty() -> "no art for this exercise"
-                    else -> "Setlist pictogram · the same figure stands in for similar movements"
+                    else -> "Cadence pictogram · the same figure stands in for similar movements"
                 },
                 color = Ink.muted,
                 fontSize = 10.sp,

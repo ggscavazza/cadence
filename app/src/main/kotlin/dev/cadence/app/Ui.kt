@@ -1,8 +1,10 @@
-package dev.setlist.app
+package dev.cadence.app
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -181,15 +183,32 @@ fun ScreenHeader(title: String, action: String? = null, onAction: (() -> Unit)? 
 }
 
 /** A horizontal row of small chips that wraps onto as many lines as it needs. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ChipRow(labels: List<String>, highlightFirst: Boolean = true) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        labels.chunked(3).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                row.forEachIndexed { index, label ->
-                    Chip(label, highlight = highlightFirst && index == 0)
-                }
-            }
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        labels.forEachIndexed { index, label ->
+            Chip(label, highlight = highlightFirst && index == 0)
+        }
+    }
+}
+
+/**
+ * Chips that wrap. Used wherever a fixed set of options is wider than the
+ * screen: a row that clips its last chip is the one outcome that is always wrong.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun WrappingChoices(labels: List<String>, selected: (String) -> Boolean, onClick: (String) -> Unit) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        labels.forEach { label ->
+            Choice(label, selected(label)) { onClick(label) }
         }
     }
 }

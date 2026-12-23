@@ -1,4 +1,4 @@
-package dev.setlist.app
+package dev.cadence.app
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -25,7 +25,7 @@ object Ink {
     val warn = Color(0xFFFFB74D)
 }
 
-private val SetlistColors = darkColorScheme(
+private val CadenceColors = darkColorScheme(
     primary = Ink.accent,
     onPrimary = Ink.background,
     background = Ink.background,
@@ -39,8 +39,8 @@ private val SetlistColors = darkColorScheme(
 )
 
 @Composable
-fun SetlistTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = SetlistColors, content = content)
+fun CadenceTheme(content: @Composable () -> Unit) {
+    MaterialTheme(colorScheme = CadenceColors, content = content)
 }
 
 /** A small label in a rounded box, used for muscles and equipment. */

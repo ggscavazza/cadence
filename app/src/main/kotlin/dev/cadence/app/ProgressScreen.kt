@@ -1,6 +1,8 @@
-package dev.setlist.app
+package dev.cadence.app
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,13 +20,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.setlist.core.ActiveProgram
-import dev.setlist.core.Balance
-import dev.setlist.core.BalanceStatus
-import dev.setlist.core.LoggedSession
-import dev.setlist.core.Muscle
-import dev.setlist.core.Program
-import dev.setlist.core.Progress
+import dev.cadence.core.ActiveProgram
+import dev.cadence.core.Balance
+import dev.cadence.core.BalanceStatus
+import dev.cadence.core.LoggedSession
+import dev.cadence.core.Muscle
+import dev.cadence.core.Program
+import dev.cadence.core.Progress
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
@@ -45,7 +47,6 @@ fun ProgressScreen(
     val inWeek = sessions.count {
         !it.day.isBefore(Balance.weekStart(today)) && it.day.isBefore(Balance.weekStart(today).plusDays(7))
     }
-    val streak = Progress.streak(sessions, today)
     val adherence = if (active != null && program != null) {
         Progress.adherence(active, program, sessions, today)
     } else null
@@ -62,9 +63,9 @@ fun ProgressScreen(
         ScreenHeader("Progress", action = "Today", onAction = onBack)
 
         Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-            Stat("$streak", "day streak")
-            Stat("$inWeek", "this week")
-            Stat("${sessions.size}", "all time")
+            Figure("$inWeek", "sessions this week")
+            Figure("${sessions.size}", "sessions all time")
+            Figure("${Progress.totalMinutes(sessions)}", "work minutes")
         }
 
         if (adherence != null) {
@@ -92,17 +93,43 @@ fun ProgressScreen(
         }
 
         Spacer(Modifier.height(16.dp))
-        SectionLabel("Last eight weeks")
+        SectionLabel("Sessions per week, last eight weeks")
         Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-            (55 downTo 0).forEach { back ->
-                val day = today.minusDays(back.toLong())
-                Dot(day in trained, size = 9)
+        val weeks = (7 downTo 0).map { back ->
+            val week = Balance.weekStart(today).minusWeeks(back.toLong())
+            Progress.sessionsInWeek(sessions, week) to week
+        }
+        val most = (weeks.maxOfOrNull { it.first } ?: 0).coerceAtLeast(1)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
+            weeks.forEach { (count, week) ->
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
+                    Text(
+                        if (count == 0) "" else "$count",
+                        color = if (week == Balance.weekStart(today)) Ink.accent else Ink.muted,
+                        fontSize = 10.sp
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height((6 + 40 * (count.toFloat() / most)).dp)
+                            .background(
+                                if (week == Balance.weekStart(today)) Ink.accent else Ink.surfaceHigh,
+                                androidx.compose.foundation.shape.RoundedCornerShape(4.dp)
+                            )
+                    )
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        week.format(DateTimeFormatter.ofPattern("d/M")),
+                        color = Ink.muted,
+                        fontSize = 8.sp
+                    )
+                }
             }
         }
         Spacer(Modifier.height(4.dp))
         Text(
-            "${trained.size} days trained",
+            "${trained.size} days trained in the last eight weeks",
             color = Ink.muted,
             fontSize = 11.sp
         )
@@ -148,6 +175,15 @@ fun ProgressScreen(
                 }
             }
         }
+    }
+}
+
+/** A figure with its label above it, so a row of three never reads as a list. */
+@Composable
+private fun Figure(value: String, label: String) {
+    Column {
+        Text(label.uppercase(), color = Ink.muted, fontSize = 9.sp, letterSpacing = 1.sp)
+        Text(value, color = Ink.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 

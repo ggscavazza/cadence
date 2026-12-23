@@ -1,10 +1,10 @@
-package dev.setlist.app
+package dev.cadence.app
 
 import android.content.Context
-import dev.setlist.core.Builtin
-import dev.setlist.core.Catalog
-import dev.setlist.core.Exercise
-import dev.setlist.core.LibraryIndex
+import dev.cadence.core.Builtin
+import dev.cadence.core.Catalog
+import dev.cadence.core.Exercise
+import dev.cadence.core.LibraryIndex
 
 /**
  * The bundled library, read once at startup.

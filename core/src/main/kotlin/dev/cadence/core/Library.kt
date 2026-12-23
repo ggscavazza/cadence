@@ -1,4 +1,4 @@
-package dev.setlist.core
+package dev.cadence.core
 
 /**
  * The library as the app browses it: search, and filters for what he has and

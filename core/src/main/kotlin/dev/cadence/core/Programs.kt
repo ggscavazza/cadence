@@ -1,4 +1,4 @@
-package dev.setlist.core
+package dev.cadence.core
 
 /**
  * The programs the app ships with.

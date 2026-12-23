@@ -1,4 +1,4 @@
-package dev.setlist.app
+package dev.cadence.app
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,12 +24,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.setlist.core.ActiveProgram
-import dev.setlist.core.CustomPlan
-import dev.setlist.core.Difficulty
-import dev.setlist.core.Program
-import dev.setlist.core.Programs
-import dev.setlist.core.Schedule
+import dev.cadence.core.ActiveProgram
+import dev.cadence.core.CustomPlan
+import dev.cadence.core.Difficulty
+import dev.cadence.core.Program
+import dev.cadence.core.Programs
+import dev.cadence.core.Schedule
 
 /** The plans: the five programs that ship, and the ones he built himself. */
 @Composable
@@ -137,8 +137,8 @@ private fun ProgramRow(program: Program, onClick: () -> Unit) {
 @Composable
 fun ProgramDetailScreen(
     program: Program?,
-    library: List<dev.setlist.core.Exercise>,
-    profile: dev.setlist.core.Profile,
+    library: List<dev.cadence.core.Exercise>,
+    profile: dev.cadence.core.Profile,
     active: ActiveProgram?,
     onStart: (Program, List<Int>) -> Unit,
     onLeave: () -> Unit,
@@ -192,7 +192,7 @@ fun ProgramDetailScreen(
         val programWeek = program.week(week)
         programWeek.days.forEachIndexed { index, day ->
             val resolved = remember(program.id, week, index, library, profile) {
-                dev.setlist.core.ProgramResolver.resolve(program, week, index, library, profile, java.time.LocalDate.now())
+                dev.cadence.core.ProgramResolver.resolve(program, week, index, library, profile, java.time.LocalDate.now())
             }
             Card {
                 Row(verticalAlignment = Alignment.CenterVertically) {

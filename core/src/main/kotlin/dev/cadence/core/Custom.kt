@@ -1,4 +1,4 @@
-package dev.setlist.core
+package dev.cadence.core
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer

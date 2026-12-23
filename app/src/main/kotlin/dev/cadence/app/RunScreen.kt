@@ -1,4 +1,4 @@
-package dev.setlist.app
+package dev.cadence.app
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,6 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -23,12 +24,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.setlist.core.Exercise
-import dev.setlist.core.Profile
-import dev.setlist.core.SessionRun
+import dev.cadence.core.Exercise
+import dev.cadence.core.Profile
+import dev.cadence.core.SessionRun
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
@@ -50,6 +52,13 @@ fun RunScreen(
 ) {
     val context = LocalContext.current
     val rest = remember { RestTimer(context) }
+
+    // A propped-up phone must not lock mid-set: the countdown has to stay readable.
+    val view = LocalView.current
+    DisposableEffect(Unit) {
+        view.keepScreenOn = true
+        onDispose { view.keepScreenOn = false }
+    }
     var version by remember { mutableIntStateOf(0) }
     var showSwap by remember { mutableStateOf(false) }
     var showQuitConfirm by remember { mutableStateOf(false) }
@@ -74,7 +83,8 @@ fun RunScreen(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = "${run.doneSets} of ${run.totalSets} sets",
+                text = "Exercise ${(run.index + 1).coerceAtMost(run.blocks.size)} of ${run.blocks.size}" +
+                    " · ${run.doneSets} of ${run.totalSets} sets done",
                 color = Ink.muted,
                 fontSize = 13.sp
             )
@@ -108,13 +118,6 @@ fun RunScreen(
             return@Column
         }
 
-        Text(
-            text = "EXERCISE ${run.index + 1} OF ${run.blocks.size}",
-            color = Ink.muted,
-            fontSize = 11.sp,
-            letterSpacing = 1.5.sp
-        )
-        Spacer(Modifier.height(6.dp))
         Text(block.block.exercise.name, color = Ink.text, fontSize = 28.sp, fontWeight = FontWeight.Bold)
         if (block.block.role.isNotBlank()) {
             Text(block.block.role, color = Ink.muted, fontSize = 13.sp)
@@ -143,10 +146,7 @@ fun RunScreen(
                         fontSize = 17.sp
                     )
                 }
-                Column(horizontalAlignment = Alignment.End) {
-                    Text("${block.completedSets} done", color = Ink.muted, fontSize = 12.sp)
-                    Text("${block.block.restSeconds}s rest", color = Ink.muted, fontSize = 12.sp)
-                }
+                Text("${block.block.restSeconds}s rest", color = Ink.muted, fontSize = 12.sp)
             }
             Spacer(Modifier.height(8.dp))
             Text(
@@ -179,20 +179,24 @@ fun RunScreen(
         }
 
         PrimaryButton(
-            text = if (rest.running) "Cut the rest and go" else "Set done",
+            text = if (rest.running) "Resting" else "Set done",
+            enabled = !rest.running,
             onClick = {
-                if (rest.running) {
-                    rest.skip()
-                } else {
-                    run.completeSet()
-                    val pause = run.restAfterSet()
-                    if (pause > 0 && !run.finished) {
-                        rest.start(pause, "Next: ${run.current?.block?.exercise?.name ?: "finish"}")
-                    }
+                run.completeSet()
+                val pause = run.restAfterSet()
+                if (pause > 0 && !run.finished) {
+                    rest.start(pause, "Next: ${run.current?.block?.exercise?.name ?: "finish"}")
                 }
                 version += 1
             }
         )
+        if (rest.running) {
+            Spacer(Modifier.height(10.dp))
+            SecondaryButton("Skip the rest") {
+                rest.skip()
+                version += 1
+            }
+        }
 
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
