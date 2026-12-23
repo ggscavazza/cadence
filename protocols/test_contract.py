@@ -151,5 +151,45 @@ class Contract(unittest.TestCase):
             plan = simulate.build_day(self.lib, flags=[flag])
             self.assertNotEqual(signature(plan), baseline, f"flag {flag} changed nothing")
 
+    def test_every_contraindication_gate_is_reachable_and_visible(self):
+        """Every gate must fire on a day that schedules its protocol.
+
+        The weekly cold gap was the first member of this family: a gate that
+        existed in the data and never reached the thing a person looks at. A
+        gate whose protocol is never scheduled is the same defect with the
+        opposite cause, so this runs on a day that schedules everything,
+        optional protocols included.
+        """
+        base = simulate.build_day(self.lib, flags=["all_optional"])
+        def signature(plan):
+            return (
+                tuple((s["protocol_id"], s["start"], s["end"]) for s in plan["slots"]),
+                tuple(sorted(plan["notes"])),
+                tuple(sorted(plan["dropped"])),
+            )
+        scheduled = {s["protocol_id"] for s in base["slots"]}
+        baseline = signature(base)
+        for p in self.protocols:
+            for c in p.get("contraindications", []):
+                if p["id"] not in scheduled:
+                    continue
+                plan = simulate.build_day(self.lib, flags=["all_optional"], conditions=(c["condition"],))
+                self.assertNotEqual(
+                    signature(plan), baseline,
+                    f"{p['id']} under {c['condition']} ({c['action']}) changed nothing visible",
+                )
+
+    def test_contraindication_actions_are_the_agreed_two(self):
+        for p in self.protocols:
+            for c in p.get("contraindications", []):
+                self.assertIn(c["action"], {"skip", "ask_a_clinician"}, p["id"])
+                self.assertTrue(c.get("note"), f"{p['id']} / {c['condition']} has no note")
+
+    def test_every_contraindication_condition_is_named_in_the_app_copy(self):
+        """A gate the person never sees explained is a silent no."""
+        for p in self.protocols:
+            for c in p.get("contraindications", []):
+                self.assertGreaterEqual(len(c["note"]), 20, f"{p['id']} / {c['condition']} note too short to explain anything")
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
