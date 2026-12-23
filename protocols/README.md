@@ -14,6 +14,9 @@ This is the reference behind the daily screen, not the daily screen. The app sho
 | `SOURCES.md` | Every protocol mapped to episode, date and timestamp; the papers and how far each was checked; where his guidance changed |
 | `DAY-DESIGN.md` | How a day is assembled, two worked examples, the missed-protocol rules, the training-engine interface, and the screen shape |
 | `validate.py` | Structural checks, reference checks and the id lock; exits non-zero on failure |
+| `mutations.py` | The falsification suite: 32 ways to break the library, every one of which must be refused, plus a control that must pass |
+| `CHALLENGES.md` | What a claim is, what a challenge has to contain, and the twelve rules with what enforces each one |
+| `challenge_gate.py` | Judges a pull request against the data: it has to name the claim, the rule, the evidence and the change |
 
 ## What is in it
 
@@ -29,8 +32,8 @@ Every protocol carries a tier, a plain-language summary of what the human eviden
 
 | Tier | Count |
 | --- | --- |
-| Well established | 6 |
-| Plausible | 9 |
+| Well established | 5 |
+| Plausible | 10 |
 | Thin | 7 |
 | His practice, not evidence | 1 |
 
@@ -63,6 +66,10 @@ The spread is the point. Morning light, evening light, the dark cool room, the c
 3. Run `python3 validate.py`. New ids show as a warning until they are added to the lock, which is deliberate: `python3 validate.py --write-lock` is a decision, not an automatic step.
 4. Validate against the schema if `jsonschema` is available.
 
+## Challenging a claim
+
+The library is an argument, and anyone can challenge it. A challenge names the claim, the rule it is testing, the evidence and the smallest change that would settle it; if it carries a change it becomes a pull request against `protocols.json`, and CI judges it. `CHALLENGES.md` has the rules and the twelve ids, `.github/ISSUE_TEMPLATE/challenge.yml` files one, and `.github/workflows/challenge.yml` runs the gate that makes it one. A challenge that only argues is answered, not merged.
+
 ## Open questions
 
 These are for the person, not for the code:
@@ -74,4 +81,5 @@ These are for the person, not for the code:
 
 ## Changelog
 
+- **2026.12.23.8**: the library becomes challengeable. `CHALLENGES.md` states the rules, the challenge issue template, the pull-request gate and the workflow judge a challenge, and the mutation suite gains the case that proves a split has to split. Four entries were split where their own evidence summary already admitted the weaker part: `light.morning` (the ten-minute dose), `caffeine.cutoff` (the eight-hour cut-off), `move.morning` (the 90-minute boundary) and `sleep.environment` (the room temperature). The sheet now prints the parts beside the entry's tier.
 - **2026.12.23**: first version. 23 protocols from 9 episodes, 6 newsletters and 3 pages, fetched and read on the day of writing. Validator, schema and id lock added.

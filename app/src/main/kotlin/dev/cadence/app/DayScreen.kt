@@ -293,13 +293,20 @@ fun ProtocolSheet(protocol: Protocol, version: String, onClose: () -> Unit) {
         SectionLabel("What he says")
         Spacer(Modifier.height(6.dp))
         Text("Huberman: “${protocol.hisClaim}”", color = Ink.text, fontSize = 14.sp)
-        protocol.claimTiers.forEach { tier ->
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = "He also says, more weakly (${plainTier(tier.tier)}): “${tier.claim}”",
-                color = Ink.muted,
-                fontSize = 13.sp
-            )
+        if (protocol.claimTiers.isNotEmpty()) {
+            // Each part at its own strength. The line here used to say every part was
+            // "more weakly" said than the whole, which is false for the part that carries
+            // the entry's own tier: the direction is not a weaker claim than the entry.
+            Spacer(Modifier.height(10.dp))
+            Text("The claim in parts:", color = Ink.muted, fontSize = 12.sp)
+            protocol.claimTiers.forEach { tier ->
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = "${plainTier(tier.tier)}: “${tier.claim}”",
+                    color = Ink.muted,
+                    fontSize = 13.sp
+                )
+            }
         }
 
         Spacer(Modifier.height(16.dp))

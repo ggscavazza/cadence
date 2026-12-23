@@ -220,6 +220,12 @@ def m20_headline_stronger_than_every_part(f):
         ct["tier"] = "thin"
 
 
+def m32_subclaim_repeats_the_headline(f):
+    """A split that does not split: the sub-claim is the entry's own headline, at a lower tier."""
+    p = protocol(f["protocols"], "light.morning")
+    p["evidence"]["claim_tiers"][0]["claim"] = p["his_claim"]
+
+
 # --- schema drift -----------------------------------------------------------
 
 def m13_schema_drops_reference_only(f):
@@ -278,6 +284,7 @@ CASES = [
     ("m29 duplicate phase id", m29_duplicate_phase_id, "duplicate phase id"),
     ("m30 protocol lists itself as a conflict", m30_self_conflict, "lists itself as a conflict"),
     ("m31 id lock file absent", m31_missing_id_lock, "no protocols.id-lock.json"),
+    ("m32 sub-claim repeats the headline", m32_subclaim_repeats_the_headline, "repeats the entry's headline"),
     ("c01 control: reworded citation in record and lock", c01_reworded_citation_everywhere, None),
 ]
 
