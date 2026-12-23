@@ -1,0 +1,83 @@
+# Setlist
+
+A one-screen answer to "what am I doing today", built on the open MoveKit exercise index.
+
+Open the app and today's session is already there: which exercises, how many sets and reps,
+how long it will take, and roughly what it costs in kcal. Start it and the app walks you
+through one exercise at a time, one set at a time. The second screen shows the week: how many
+working sets each muscle has had against the band it should sit in, and which muscles are
+still short. Tomorrow's session is built from those gaps.
+
+Everything runs on the phone. No account, no sync, no server, no network permission.
+
+## The data
+
+The catalogue comes from [MoveKit's open exercise index](https://github.com/movekit-dev/exercise-database),
+708 exercises of structured metadata, licensed CC BY 4.0.
+
+Setlist ships 351 of them: every exercise that needs nothing but your bodyweight, a wall, a
+chair, or one piece of portable kit. Benches, barbells, machines and cables are left out on
+purpose, so the library is something you can use in a hotel room or a park as easily as a gym.
+
+`tools/build_catalog.py` regenerates `core/src/main/resources/catalog.json` from the published
+index. It keeps the fields the app actually uses:
+
+| Field | Used for |
+| --- | --- |
+| `slug`, `name` | Naming, and the link back to the source page |
+| `primaryMuscles`, `secondaryMuscles` | Choosing work and counting weekly volume |
+| `equipment` | Filtering to what you have |
+| `movementPattern` | Variety in a session, and rep prescription |
+| `difficulty` | Filtering to your level |
+| `met` | Energy per exercise |
+| `mechanic`, `forceType`, `isUnilateral` | Scoring, and per-side work |
+
+Attribution, as the licence requires: **Exercise data by MoveKit, movekit.com.**
+
+No MoveKit media is bundled or linked. The preview clips on `previews.movekit.com` are
+watermarked and licensed for evaluation only, so the app ships none of them.
+
+## Where the numbers come from
+
+- **Energy.** `kcal = MET × 3.5 × body weight (kg) ÷ 200`, per minute of working time, using
+  each exercise's own MET from the dataset. Only working time counts, so the session number is
+  a floor rather than an estimate of the whole hour. Rest is not counted.
+- **Time.** Work time is reps × tempo, at a controlled three seconds per rep, two for
+  plyometric work. MoveKit also publishes a clip length per exercise, but that is the length of
+  the animation, not a rep tempo, so it is not used for timing.
+- **Volume.** A muscle gets a full set of credit when it drives an exercise and half a set when
+  it assists. The weekly bands in `Balance.targets` are ordinary training-volume guidance, not
+  data from the dataset.
+- **Reps and sets.** Prescribed from the movement pattern: three sets of ten by default, fewer
+  reps for pulls and jumps, more for core, two sets at advanced level.
+
+## What it does not do
+
+It does not watch you move. MoveKit's open dataset is metadata: names, muscles, equipment,
+patterns, difficulty, MET. It has no joint angles, no repetition labels and no time series, so
+there is nothing to score a real set against. Rep counting and form checking would need a
+different dataset (UI-PRMD and Fit3D both publish labelled repetitions with motion capture) or
+on-device pose estimation, and neither is in this build.
+
+## Build
+
+Requires JDK 17 and the Android SDK (compileSdk 34).
+
+```
+gradle :core:test        # the logic suite, plain JVM, no device needed
+gradle :app:assembleDebug
+```
+
+CI runs both on every push to `main` and uploads the debug APK as an artifact.
+
+## Layout
+
+```
+core/    pure Kotlin: catalogue, session planner, energy, weekly volume
+app/     Compose UI, dark only, one Activity
+tools/   build_catalog.py, which turns MoveKit's index into the shipped catalogue
+```
+
+## Licence
+
+MIT for the code. The exercise data is CC BY 4.0, MoveKit.
