@@ -23,7 +23,7 @@ come from it. Attribution: **Exercise data by MoveKit, movekit.com**, licensed
 
 300 of the 897 exercises carry a MoveKit MET (`"metSource": "movekit"`). The
 other 597 carry a documented default (`"metSource": "default"`) from the table in
-`build/build_library.py`: strength compound 5.0, isolation 3.5, stretching 2.3,
+`tools/build_library.py`: strength compound 5.0, isolation 3.5, stretching 2.3,
 plyometrics 7.0, olympic lifting 6.0, strongman 6.0, powerlifting 5.0, and cardio
 by mode (run 8.3, cycle 7.0, row 7.0, jump rope 10.0, swim 6.0, walk 3.8). Those
 defaults are coaching values, not measurements.
@@ -46,8 +46,8 @@ project is redistributed here.
 
 ## Pictograms: ours — MIT
 
-`exercises/pg-*.webp` are drawn by the pipeline in `build/rig.py` and
-`build/poses.py`, from joint angles we authored. No third-party material is
+`exercises/pg-*.webp` are drawn by the pipeline in `tools/rig.py` and
+`tools/poses.py`, from joint angles we authored. No third-party material is
 involved; they carry the same MIT licence as the rest of the code. They are the
 fallback for the 731 exercises Everkinetic does not cover, so that every exercise
 in the library still shows a start and an end.

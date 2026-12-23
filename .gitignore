@@ -1,5 +1,9 @@
 .gradle/
-build/
+# Gradle output, anchored to the modules that have it: a bare build/ also swallows
+# library/tools, which is source
+/build/
+/app/build/
+/core/build/
 local.properties
 *.iml
 .idea/
