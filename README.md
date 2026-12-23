@@ -1,4 +1,4 @@
-# Setlist
+# Cadence
 
 A one-screen answer to "what am I doing today", built on the open MoveKit exercise index.
 
@@ -15,7 +15,7 @@ Everything runs on the phone. No account, no sync, no server, no network permiss
 The catalogue comes from [MoveKit's open exercise index](https://github.com/movekit-dev/exercise-database),
 708 exercises of structured metadata, licensed CC BY 4.0.
 
-Setlist ships 351 of them: every exercise that needs nothing but your bodyweight, a wall, a
+Cadence ships 351 of them: every exercise that needs nothing but your bodyweight, a wall, a
 chair, or one piece of portable kit. Benches, barbells, machines and cables are left out on
 purpose, so the library is something you can use in a hotel room or a park as easily as a gym.
 
