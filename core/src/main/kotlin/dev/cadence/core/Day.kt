@@ -80,9 +80,11 @@ data class Day(
     val current: DaySlot?
         get() {
             val open = slots.filter { !it.done && it.prompted }
+            // A window that closed is not the thing to do now, and neither is anything
+            // else once every prompt is behind him: the day is done, and the screen says
+            // so instead of opening a card for a slot that shut an hour ago.
             return open.firstOrNull { !now.isBefore(it.start) && !now.isAfter(it.end) }
                 ?: open.firstOrNull { it.start.isAfter(now) }
-                ?: open.lastOrNull()
         }
 
     val upcoming: List<DaySlot> get() = slots.filter { !it.done }
@@ -206,26 +208,53 @@ object DayPlanner {
         }
 
         // 7. Resolve collisions: fixed beats flexible, anchor beats core, earlier beats later.
-        val ordered = candidates
-            .sortedWith(compareBy({ it.start }, { it.role.ordinal }))
-            .fold(mutableListOf<DaySlot>()) { kept, candidate ->
-                val clash = kept.firstOrNull { existing ->
-                    candidate.start < existing.end && existing.start < candidate.end ||
-                        existing.start == candidate.start
-                }
-                when {
-                    clash == null -> kept += candidate
-                    candidate.role.ordinal < clash.role.ordinal -> {
-                        kept.remove(clash)
-                        kept += candidate
-                    }
-                }
-                kept
-            }
+        // Anchors are placed first and hold their minute. A collision never deletes a core
+        // slot: on a sixteen-hour day the dip wants the same minute as the caffeine cut-off,
+        // and dropping it there meant the deep-rest slot never appeared on the default
+        // 07:00/23:00. Slots that fit go where they wanted; the ones that do not are moved
+        // to the next free window of their own length.
+        val kept = candidates.filter { it.role == SlotRole.Anchor }.toMutableList()
+        val displaced = mutableListOf<DaySlot>()
+        candidates
+            .filter { it.role != SlotRole.Anchor }
             .sortedBy { it.start }
+            .forEach { candidate ->
+                if (clashOf(kept, candidate) == null) kept += candidate else displaced += candidate
+            }
+        displaced.forEach { candidate ->
+            moveToFreeWindow(kept, candidate, latest = bedtime(inputs, -60))?.let { kept += it }
+        }
+        val ordered = kept.sortedBy { it.start }
 
         // 8. Cap the day at three prompts, and none of them after lights down.
         return cap(ordered, inputs)
+    }
+
+    private fun clashOf(kept: List<DaySlot>, candidate: DaySlot): DaySlot? =
+        kept.firstOrNull { existing ->
+            candidate.start < existing.end && existing.start < candidate.end ||
+                existing.start == candidate.start
+        }
+
+    /**
+     * The first free window at least this slot's length, looking forward from where it
+     * wanted to be. Five-minute steps, up to four hours, never before the slot's own
+     * start and never past [latest].
+     */
+    private fun moveToFreeWindow(kept: List<DaySlot>, slot: DaySlot, latest: LocalTime): DaySlot? {
+        val length = minutesBetween(slot.start, slot.end).toLong()
+        var start = slot.start
+        repeat(48) {
+            val end = start.plusMinutes(length)
+            val blocked = kept.any { existing ->
+                start < existing.end && existing.start < end || existing.start == start
+            }
+            if (!blocked && !end.isAfter(latest) && !start.isBefore(slot.start)) {
+                return slot.copy(start = start, end = end)
+            }
+            start = start.plusMinutes(5)
+        }
+        return null
     }
 
     private fun minimalDay(library: ProtocolLibrary, inputs: DayInputs): Day {

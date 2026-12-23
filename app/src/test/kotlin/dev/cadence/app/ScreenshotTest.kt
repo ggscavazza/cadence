@@ -23,6 +23,8 @@ import dev.cadence.core.Profile
 import dev.cadence.core.Schedule
 import dev.cadence.core.SessionRun
 import dev.cadence.core.TrainingState
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -100,10 +102,33 @@ class ScreenshotTest {
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         view.draw(Canvas(bitmap))
         val out = File("/tmp/shots").apply { mkdirs() }
-        FileOutputStream(File(out, "$name.png")).use { stream ->
+        val file = File(out, "$name.png")
+        FileOutputStream(file).use { stream ->
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)
         }
         controller.pause().stop().destroy()
+
+        // A screenshot that renders nothing must fail the build. The upload alone cannot
+        // tell an empty frame from a correct one, and this is the only automated evidence
+        // the layout is right.
+        assertTrue("$name.png was not written", file.exists())
+        assertTrue("$name.png is only ${file.length()} bytes, which is a blank frame", file.length() > 2_000)
+        val decoded = android.graphics.BitmapFactory.decodeFile(file.absolutePath)
+        assertTrue("$name.png does not decode", decoded != null)
+        assertEquals("$name.png is not $width px wide", width, decoded.width)
+        assertEquals("$name.png is not $height px tall", height, decoded.height)
+        val colours = buildSet {
+            var y = 0
+            while (y < decoded.height) {
+                var x = 0
+                while (x < decoded.width) {
+                    add(decoded.getPixel(x, y))
+                    x += 17
+                }
+                y += 23
+            }
+        }
+        assertTrue("$name.png has only ${colours.size} colours, so it is not a rendered screen", colours.size > 3)
     }
 
     @Test
@@ -289,6 +314,42 @@ class ScreenshotTest {
             DayScreen(
                 day = day,
                 date = today,
+                training = null,
+                version = protocols.version,
+                shortNight = false,
+                hotDay = false,
+                onShortNight = {},
+                onHotDay = {},
+                onDone = {},
+                onUndo = {},
+                onOpenProtocol = {},
+                onStartTraining = {},
+                onPlans = {},
+                onProgress = {},
+                onLibrary = {},
+                onSetup = {}
+            )
+        }
+    }
+
+    @Test
+    fun doneForToday() {
+        // Every prompt is behind him: the screen must say the day is done rather than
+        // opening a card for a slot whose window shut hours ago.
+        val protocols = dev.cadence.core.Protocols.parse(File("../protocols/protocols.json").readText())
+        val day = dev.cadence.core.DayPlanner.assemble(
+            protocols,
+            dev.cadence.core.DayInputs(
+                wake = java.time.LocalTime.of(7, 0),
+                bed = java.time.LocalTime.of(23, 0),
+                now = java.time.LocalTime.of(23, 30)
+            )
+        )
+        render("14-done", height = 2600) {
+            DayScreen(
+                day = day,
+                date = today,
+                now = java.time.LocalTime.of(23, 30),
                 training = null,
                 version = protocols.version,
                 shortNight = false,

@@ -106,6 +106,16 @@ fun DayScreen(
             Choice(if (hotDay) "Hot day" else "Normal day", hotDay) { onHotDay(!hotDay) }
         }
 
+        // Stated up front, where he will see it, not after thirteen closed rows.
+        if (current == null && !day.minimal) {
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = "Done for today. Everything the day asked for is behind you; nothing else is owed.",
+                color = Ink.muted,
+                fontSize = 13.sp
+            )
+        }
+
         Spacer(Modifier.height(14.dp))
 
         day.slots.forEach { slot ->
