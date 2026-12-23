@@ -95,18 +95,24 @@ dependencies {
     testImplementation("androidx.compose.ui:ui-test-manifest")
 }
 
-// The guard, outside the android block so it applies to this module's release tasks only.
-val signingComplete = listOf(
+// The guard. It runs when the task graph is ready, before any task executes, so a release
+// build without the four signing values fails before `packageRelease` has written an APK -
+// guarding `assembleRelease` alone would throw after the unsigned artifact already existed,
+// and `packageRelease` on its own would not be guarded at all.
+val signingValuesPresent = listOf(
     "CADENCE_KEYSTORE", "CADENCE_KEYSTORE_PASSWORD", "CADENCE_KEY_ALIAS", "CADENCE_KEY_PASSWORD"
 ).all { !(project.findProperty(it) as String?).isNullOrBlank() || !System.getenv(it).isNullOrBlank() }
 val unsignedAllowed = (project.findProperty("allowUnsigned") as String?)?.toBoolean() == true
-if (!signingComplete && !unsignedAllowed) {
-    tasks.matching { it.name == "assembleRelease" || it.name == "bundleRelease" }.configureEach {
-        doFirst {
+if (!signingValuesPresent && !unsignedAllowed) {
+    gradle.taskGraph.whenReady {
+        val releaseTasks = allTasks.filter {
+            it.name == "packageRelease" || it.name == "assembleRelease" || it.name == "bundleRelease"
+        }
+        if (releaseTasks.isNotEmpty()) {
             throw GradleException(
                 "a release build needs CADENCE_KEYSTORE, CADENCE_KEYSTORE_PASSWORD, CADENCE_KEY_ALIAS and " +
-                    "CADENCE_KEY_PASSWORD (environment or -P). Pass -PallowUnsigned=true only to measure " +
-                    "an unsigned build."
+                    "CADENCE_KEY_PASSWORD (environment or -P), and nothing has been written yet. Pass " +
+                    "-PallowUnsigned=true only to measure an unsigned build."
             )
         }
     }
