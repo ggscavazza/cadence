@@ -225,7 +225,7 @@ def m20_headline_stronger_than_every_part(f):
 
 def m32_subclaim_repeats_the_headline(f):
     """A split that does not split: the sub-claim is the entry's own headline, at a lower tier."""
-    p = protocol(f["protocols"], "light.morning")
+    p = protocol(f["protocols"], "food.window")
     p["evidence"]["claim_tiers"][0]["claim"] = p["his_claim"]
 
 

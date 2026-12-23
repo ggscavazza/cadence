@@ -40,14 +40,34 @@ def when(p):
     return f"{anchor} {offset(start)} to {offset(end)}"
 
 
+def scope(ct):
+    """What a part grades: the number (dose), the scheduling window, or the claim itself."""
+    field = ct.get("practice")
+    if field in ("duration_min", "duration_by_condition"):
+        return "dose"
+    if field == "window_min":
+        return "window"
+    return "claim"
+
+
 def tier_cell(p, labels, order):
-    """The entry's tier, with any tier it split off. A grade that hides its parts is the conflation."""
+    """The entry's tier, with what it split off. A grade that hides its parts is the conflation.
+
+    The part is named, not just its strength: a row of "(parts: thin)" would be wallpaper,
+    and "thin dose" says which thing is thin, which is the point of the split.
+    """
     entry = p["evidence"]["tier"]
-    parts = {ct.get("tier") for ct in (p["evidence"].get("claim_tiers") or []) if ct.get("tier") in labels}
-    weaker = sorted((t for t in parts if order[t] > order[entry]), key=lambda t: order[t])
+    weaker = sorted(
+        (
+            (order[ct["tier"]], labels[ct["tier"]].lower(), scope(ct))
+            for ct in (p["evidence"].get("claim_tiers") or [])
+            if ct.get("tier") in labels and order[ct["tier"]] > order[entry]
+        ),
+        key=lambda row: (row[0], row[2]),
+    )
     if not weaker:
         return labels[entry]
-    return labels[entry] + " (parts: " + ", ".join(labels[t].lower() for t in weaker) + ")"
+    return labels[entry] + " (" + ", ".join(f"{tier} {where}" for _, tier, where in weaker) + ")"
 
 
 def render(lib):
