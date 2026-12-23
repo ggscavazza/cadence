@@ -44,6 +44,14 @@ The sick flag dropped training and cold, and the ordinary day schedules neither,
 
 To a reviewer: the branch existed, the sentence existed, and only the two together were wrong. Reviewing either half would have passed it.
 
+## 8. The general form, which is a rule rather than an instance
+
+The sick flag and the yesterday keys are the same defect twice: a state the planner does not branch on is indistinguishable, from the outside, from a state it handles. Both produced a sentence the plan did not carry, and both passed review because each half was correct.
+
+The rule that came out of it: any flag or key that changes the sentence must be proved to change the plan. `test_contract.py` asserts it in both directions, every branch has a sentence and every sentence has a branch, and every flag and yesterday key changes the day. A new state cannot be added without a test showing what it does.
+
+To a reviewer: a state the planner ignores looks exactly like a state it handles, so the only reliable proof is the plan changing. That is a mechanical check rather than a judgement call, which is why it belongs in the build and not in a review.
+
 ## The pattern
 
 Every entry above is correct data with a wrong consumer. The checks validate the data; the simulators are the only thing validating what the app does with it. That is why the tests are the deliverable that matters here, more than the protocols.

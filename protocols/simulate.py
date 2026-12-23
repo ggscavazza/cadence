@@ -198,9 +198,13 @@ def headline(flags=(), yesterday=None):
 
 
 def build_day(lib, wake="07:00", bed="23:00", day=None, flags=(), lunch="13:00", dinner="20:00",
-              lat=CHENNAI[0], lon=CHENNAI[1], conditions=()):
+              lat=CHENNAI[0], lon=CHENNAI[1], conditions=(), yesterday=None):
     day = day or Date.today()
     flags = set(flags)
+    yesterday = dict(yesterday or {})
+    unknown_y = set(yesterday) - set(YESTERDAY_KEYS)
+    if unknown_y:
+        raise ValueError(f"unknown yesterday key(s) {sorted(unknown_y)}; add them to YESTERDAY_KEYS with what the planner does about them")
     unknown = flags - set(FLAGS) - set(DEBUG_FLAGS)
     if unknown:
         raise ValueError(f"unknown flag(s) {sorted(unknown)}; add them to FLAGS with the change they make, or to DEBUG_FLAGS if they are harness-only")
@@ -221,6 +225,9 @@ def build_day(lib, wake="07:00", bed="23:00", day=None, flags=(), lunch="13:00",
             pid = slot["protocol_id"]
             protocol = by_id[pid]
             if protocol["optionality"] == "reference_only":
+                continue
+            if yesterday.get("hard_training") and pid == "cold.exposure":
+                dropped.append((pid, "hard session yesterday"))
                 continue
             if "sick" in flags and pid in {"train.timing", "cold.exposure"}:
                 dropped.append((pid, "sick"))
@@ -287,6 +294,10 @@ def build_day(lib, wake="07:00", bed="23:00", day=None, flags=(), lunch="13:00",
             slot["prompt"] = True
             used += 1
 
+    if yesterday.get("hard_training"):
+        notes.append("hard session yesterday: no second session today, keep the walk easy, no cold within four hours")
+    if yesterday.get("short_sleep") and "short_night" not in flags:
+        notes.append("short sleep last night: same day as a short night, wake time held and NSDR in the afternoon")
     if "sick" in flags:
         notes.append("sick: no training, no cold, fluids and an early night; the light and the cut-off still count")
     if "short_night" in flags:
@@ -297,8 +308,9 @@ def build_day(lib, wake="07:00", bed="23:00", day=None, flags=(), lunch="13:00",
         notes.append("minimal day: only the anchors and the evening dim are shown")
 
     return {
-        "headline": headline(flags, None),
-        "state": state_for(flags, None),
+        "headline": headline(flags, yesterday),
+        "state": state_for(flags, yesterday),
+        "yesterday": sorted(yesterday),
         "date": day.isoformat(),
         "wake": fmt(wake_min),
         "bed": fmt(bed_abs),
@@ -317,13 +329,15 @@ def main():
     ap.add_argument("--bed", default="23:00")
     ap.add_argument("--date", default=None)
     ap.add_argument("--flags", default="", help="comma separated: heat, sick, short_night, travelling, minimal")
+    ap.add_argument("--yesterday", default="", help="comma separated: hard_training, short_sleep")
     ap.add_argument("--lunch", default="13:00")
     ap.add_argument("--dinner", default="20:00")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args()
     day = Date.fromisoformat(args.date) if args.date else Date.today()
+    yday = {k: True for k in args.yesterday.split(",") if k}
     out = build_day(load(), args.wake, args.bed, day, [f for f in args.flags.split(",") if f],
-                    args.lunch, args.dinner)
+                    lunch=args.lunch, dinner=args.dinner, yesterday=yday)
     if args.json:
         print(json.dumps(out, indent=2))
         return

@@ -1,6 +1,6 @@
 # Setlist protocol library
 
-The checks validate the data; the simulators are the only thing validating what the app would do with it. Every defect of that shape so far, from a reference-only entry a scheduler could prompt to a contraindication gate that never reached the week, was invisible to reading because both halves looked correct in isolation.
+Every defect this library has found is the same defect: correct data with a wrong consumer. The checks validate the data; the simulators are the only thing validating what the app would do with it. `DEFECTS.md` is the list, with the reason reading could not have caught each one.
 
 The Huberman protocols, as data with provenance, plus the design for how a day is assembled from them.
 
@@ -105,7 +105,8 @@ These are for the person, not for the code:
 
 ## Changelog
 
-- **2026.12.23.19** - the branch list is now tested against the plan, not just against the sentence table. Two contract tests added: every state is reachable from its own branches, and every flag must actually change the day. The second one failed on `sick`, which dropped training and cold on a default day that schedules neither, so the flag was inert while the headline claimed "no training". A sick day now carries its own note. 44 tests.
+- **2026.12.23.20** - the yesterday keys change the plan, not just the sentence. `build_day` takes `yesterday`, a hard session drops cold and adds its own note, a short sleep is treated as a short night, and an unknown key raises. The flag test now covers the yesterday keys too, plus two tests on the hard-session path. The README's first line is the finding rather than the file list, and `DEFECTS.md` carries the general rule as an eighth entry. 22 contract tests, 49 in all.
+- **2026.12.23.20** - the branch list is now tested against the plan, not just against the sentence table. Two contract tests added: every state is reachable from its own branches, and every flag must actually change the day. The second one failed on `sick`, which dropped training and cold on a default day that schedules neither, so the flag was inert while the headline claimed "no training". A sick day now carries its own note. 44 tests.
 - **2026.12.23.18** - the top line's states are enumerable. `simulate.STATES` replaces the if-chain, `simulate.FLAGS` / `DEBUG_FLAGS` / `YESTERDAY_KEYS` make the planner's branches a table, and `state_for` returns which state named the day. Five contract tests hold both directions: every branch has a sentence, no sentence exists for a branch that does not, the default is last, and an unknown flag raises. A collapsed day gained a sentence, which took the set to eight. No protocol data changed.
 - **2026.12.23.17** - the top line of Today is now generated (`simulate.headline`) from the day flags and yesterday, with two tests; documented in DAY-DESIGN and CONTRACT. No protocol data changed.
 - **2026.12.23**: first version. 23 protocols from 9 episodes, 6 newsletters and 3 pages, fetched and read on the day of writing. Validator, schema and id lock added.

@@ -150,6 +150,9 @@ class Contract(unittest.TestCase):
         for flag in list(simulate.FLAGS) + list(simulate.DEBUG_FLAGS):
             plan = simulate.build_day(self.lib, flags=[flag])
             self.assertNotEqual(signature(plan), baseline, f"flag {flag} changed nothing")
+        for key in simulate.YESTERDAY_KEYS:
+            plan = simulate.build_day(self.lib, yesterday={key: True})
+            self.assertNotEqual(signature(plan), baseline, f"yesterday key {key} changed nothing")
 
     def test_every_contraindication_gate_is_reachable_and_visible(self):
         """Every gate must fire on a day that schedules its protocol.
@@ -178,6 +181,21 @@ class Contract(unittest.TestCase):
                     signature(plan), baseline,
                     f"{p['id']} under {c['condition']} ({c['action']}) changed nothing visible",
                 )
+
+    def test_a_hard_session_yesterday_changes_the_day_not_just_the_sentence(self):
+        """The sentence says the load comes off, so the plan has to show it."""
+        base = simulate.build_day(self.lib, flags=["all_optional"])
+        plan = simulate.build_day(self.lib, flags=["all_optional"], yesterday={"hard_training": True})
+        self.assertIn("hard session yesterday", " ".join(plan["notes"]))
+        base_ids = {s["protocol_id"] for s in base["slots"]}
+        plan_ids = {s["protocol_id"] for s in plan["slots"]}
+        if "cold.exposure" in base_ids:
+            self.assertNotIn("cold.exposure", plan_ids)
+        self.assertEqual(plan["state"], "hard_training")
+
+    def test_unknown_yesterday_key_is_refused(self):
+        with self.assertRaises(ValueError):
+            simulate.build_day(self.lib, yesterday={"not_a_key": True})
 
     def test_contraindication_actions_are_the_agreed_two(self):
         for p in self.protocols:
