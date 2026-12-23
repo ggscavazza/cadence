@@ -87,8 +87,15 @@ data class Day(
      * so a slot can never be dropped silently again.
      */
     val unplaced: List<String> = emptyList(),
+    /** The same slots, by the name the screen shows. */
+    val unplacedTitles: List<String> = emptyList(),
     /** How many slots the day wanted to place. */
-    val wanted: Int = slots.size
+    val wanted: Int = slots.size,
+    /**
+     * True when the app had no sunset for today and used the wake time instead. The
+     * screen says so, because a default light time is not the same as a real one.
+     */
+    val usingDefaultLightTimes: Boolean = false
 ) {
     val prompts: List<DaySlot> get() = slots.filter { it.prompted }
     val now: LocalTime get() = clockOf(nowMinute)
@@ -183,7 +190,11 @@ object DayPlanner {
         val candidates = mutableListOf<DaySlot>()
         fun add(id: String, start: Int, end: Int, role: SlotRole = SlotRole.Core) {
             val protocol = library.byId(id) ?: return
-            candidates += slot(protocol, start, end, role, inputs)
+            // Nothing the day asks for can start before he woke up. On a day too short for
+            // its own shape a bed-relative marker would otherwise land in the morning of
+            // the same date, before the wake marker, and read as the first thing to do.
+            val from = maxOf(start, wake)
+            candidates += slot(protocol, from, maxOf(end, from), role, inputs)
         }
 
         // 1-2. The morning, pinned to the wake time.
@@ -214,7 +225,9 @@ object DayPlanner {
         )
         add("rest.nsdr", wake + 360, wake + 450)
 
-        // 5. Afternoon light, clamped to before sunset, and dropped in heat.
+        // 5. Afternoon light, clamped to before sunset, and dropped in heat. With no
+        // sunset it is anchored to the wake time instead of being left out: the first run
+        // has no location fix, and the first run is the one that has to work.
         if (!inputs.heat) {
             val sunset = inputs.sunset?.let { absolute(it) }
             val start = wake + 540
@@ -223,6 +236,8 @@ object DayPlanner {
         }
 
         // 6. The evening, built backwards from bed.
+        // The eating window closes three hours before bed. It is never dropped: with no
+        // sunset it is the one marker that tells him the kitchen is closed.
         add("food.window", bedOffset(-180), bedOffset(-180))
         // The shower is an hour before bed; lights down is two hours before, as the day
         // design's worked example has it.
@@ -254,28 +269,40 @@ object DayPlanner {
         // the slot is reported in [Day.unplaced] instead of disappearing.
         val kept = mutableListOf<DaySlot>()
         val unplaced = mutableListOf<String>()
+        // The session he set comes first. A protocol slot is something the app suggests;
+        // the session is something he chose, so when they collide the suggestion moves.
+        candidates.firstOrNull { it.protocolId == "train.timing" }?.let { kept += it }
         candidates
-            .filter { it.role == SlotRole.Anchor }
+            .filter { it.role == SlotRole.Anchor && it.protocolId != "train.timing" }
             .sortedBy { it.startMinute }
             .forEach { anchor ->
-                val taken = kept.any { it.startMinute == anchor.startMinute }
-                if (taken) unplaced += anchor.protocolId else kept += anchor
+                when {
+                    clashOf(kept, anchor) == null -> kept += anchor
+                    // A window can move out of the session's way; a marker on a minute
+                    // cannot, so it is reported rather than silently stacked.
+                    anchor.minutes > 0 ->
+                        moveToFreeWindow(kept, anchor, wake, bed)?.let { kept += it }
+                            ?: unplaced.add(anchor.protocolId)
+                    else -> unplaced += anchor.protocolId
+                }
             }
         val displaced = mutableListOf<DaySlot>()
         candidates
-            .filter { it.role != SlotRole.Anchor }
+            // His session is already placed; it is not a candidate again.
+            .filter { it.role != SlotRole.Anchor && it.protocolId != "train.timing" }
             .sortedBy { it.startMinute }
             .forEach { candidate ->
                 if (clashOf(kept, candidate) == null) kept += candidate else displaced += candidate
             }
         displaced.forEach { candidate ->
-            val moved = moveToFreeWindow(kept, candidate, latest = bedOffset(-60))
+            val moved = moveToFreeWindow(kept, candidate, wake, bed)
             if (moved != null) kept += moved else unplaced += candidate.protocolId
         }
         val ordered = kept.sortedBy { it.startMinute }
 
         // 8. Cap the day at three prompts, and none of them after lights down.
-        return cap(ordered, inputs, wake, bed, unplaced, candidates.size)
+        val titles = unplaced.mapNotNull { id -> candidates.firstOrNull { it.protocolId == id }?.title }
+        return cap(ordered, inputs, wake, bed, unplaced, titles, candidates.size, inputs.sunset == null)
     }
 
     private fun clashOf(kept: List<DaySlot>, candidate: DaySlot): DaySlot? =
@@ -285,21 +312,32 @@ object DayPlanner {
         }
 
     /**
-     * The first free window at least this slot's length, looking forward from where it
-     * wanted to be. Five-minute steps across the rest of the day, never before the slot's
-     * own start and never ending after [latest]. Null means it does not fit at all.
+     * The nearest free window of this slot's length, looking forward from where it wanted
+     * to be and then backward, in five-minute steps. The only bound is the day itself: a
+     * slot may not start before the wake or end after the bedtime. Looking forward alone
+     * left a 20:00 session on a 22:00 bed with nowhere to go even though the whole
+     * afternoon was empty. Null means it does not fit anywhere.
      */
-    private fun moveToFreeWindow(kept: List<DaySlot>, slot: DaySlot, latest: Int): DaySlot? {
+    private fun moveToFreeWindow(kept: List<DaySlot>, slot: DaySlot, wake: Int, bed: Int): DaySlot? {
         val length = slot.minutes
-        var start = slot.startMinute
-        while (start + length <= latest) {
+        fun free(start: Int): DaySlot? {
             val end = start + length
+            if (start < wake || end > bed) return null
             val blocked = kept.any { existing ->
                 start < existing.endMinute && existing.startMinute < end ||
                     existing.startMinute == start
             }
-            if (!blocked) return slot.copy(startMinute = start, endMinute = end)
-            start += 5
+            return if (blocked) null else slot.copy(startMinute = start, endMinute = end)
+        }
+        var forward = slot.startMinute
+        while (forward + length <= bed) {
+            free(forward)?.let { return it }
+            forward += 5
+        }
+        var backward = slot.startMinute
+        while (backward >= wake) {
+            free(backward)?.let { return it }
+            backward -= 5
         }
         return null
     }
@@ -346,7 +384,9 @@ object DayPlanner {
         wake: Int,
         bed: Int,
         unplaced: List<String>,
-        wanted: Int
+        unplacedTitles: List<String>,
+        wanted: Int,
+        defaultLight: Boolean
     ): Day {
         val lightsDown = slots.firstOrNull { it.protocolId == "light.evening-dim" }?.startMinute
         val promptable = slots.filter { slot ->
@@ -377,7 +417,9 @@ object DayPlanner {
             nowMinute = nowMinute,
             wakeMinute = wake,
             unplaced = unplaced,
-            wanted = wanted
+            unplacedTitles = unplacedTitles,
+            wanted = wanted,
+            usingDefaultLightTimes = defaultLight
         )
     }
 
