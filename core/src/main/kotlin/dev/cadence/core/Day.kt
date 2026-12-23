@@ -8,8 +8,12 @@ data class DayInputs(
     val wake: LocalTime = LocalTime.of(7, 0),
     /** Tonight's bedtime target. */
     val bed: LocalTime = LocalTime.of(23, 0),
-    /** Sunset at his location, used to clamp the afternoon light. */
-    val sunset: LocalTime? = LocalTime.of(17, 45),
+    /**
+     * Sunset where he is, used to clamp the afternoon light. Null when the app has no
+     * location fix, in which case the light window falls back to the wake anchor rather
+     * than to a sunset the app made up.
+     */
+    val sunset: LocalTime? = null,
     /** When he last ate, for the post-meal walk. Null means the lunch default. */
     val lastMeal: LocalTime? = null,
     /** The day's heat branch: outdoor slots move or drop. */
@@ -80,6 +84,25 @@ object DayPlanner {
 
     /** The three things that still move sleep when a day falls apart. */
     private val minimalIds = listOf("light.morning", "caffeine.cutoff", "light.evening-dim")
+
+    /**
+     * Anchors that are boundaries rather than tasks: a wake time, a cut-off, a bedtime
+     * rule. Nobody does their wake time, so it cannot be missed, so it must not count
+     * toward the collapse. Only anchors a person can act on and tick are counted.
+     */
+    private val boundaries = setOf("sleep.consistency", "caffeine.cutoff", "sleep.environment", "food.window")
+
+    /**
+     * Anchors that were missed: anchors a person can actually tick, whose window has
+     * closed before [now], and which are still unticked. The screen and the tests both
+     * read this, so neither can hold a different idea of how far behind the day is.
+     */
+    fun missedAnchors(day: Day, now: LocalTime): Int = day.slots.count { slot ->
+        slot.role == SlotRole.Anchor &&
+            slot.protocolId !in boundaries &&
+            !slot.done &&
+            !now.isBefore(slot.end)
+    }
 
     fun assemble(library: ProtocolLibrary, inputs: DayInputs): Day {
         if (inputs.missedAnchors >= 3) return minimalDay(library, inputs)
@@ -195,8 +218,11 @@ object DayPlanner {
             }
             slot(protocol, start, start.plusMinutes(10), SlotRole.Anchor, inputs)
         }.sortedBy { it.start }
-        // One of the three is open, so the short day still says what to do next.
-        val open = slots.firstOrNull { !it.done }
+        // One of the three is open, so the short day still says what to do next. At three
+        // in the afternoon that is the cut-off or the evening light, never the morning
+        // light with a button on it hours after its window closed.
+        val ahead = slots.filter { !it.done && !it.end.isBefore(inputs.now) }
+        val open = ahead.firstOrNull() ?: slots.lastOrNull { !it.done }
         return Day(
             slots = slots.map { if (it == open) it.copy(prompted = true) else it },
             // Three misses are not mentioned: the screen shows only what is still ahead.

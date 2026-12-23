@@ -4,7 +4,10 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import android.location.LocationManager
 import android.os.Bundle
+import kotlinx.coroutines.delay
+import java.time.LocalDateTime
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -105,7 +108,18 @@ private fun CadenceApp() {
     }
     val index = remember(records) { Library.index(records) }
 
-    val today = LocalDate.now()
+    // The day is only true for one instant. Read the clock as state and move it on the
+    // minute, so the open card and the missed-anchor count advance while the app is open
+    // instead of freezing at the moment it was opened.
+    val clock by produceState(initialValue = LocalDateTime.now()) {
+        while (true) {
+            val moment = LocalDateTime.now()
+            value = moment
+            delay(60_000L - (moment.second * 1_000L + moment.nano / 1_000_000L))
+        }
+    }
+    val today = clock.toLocalDate()
+    val nowTime = clock.toLocalTime()
     val sessions = remember(version) { store.sessions() }
     val training: TrainingState = remember(version) { store.training }
     val activeProgram: Program? = remember(training) { training.active?.let { a -> Programs.byId(a.programId) } }
@@ -114,13 +128,31 @@ private fun CadenceApp() {
     }
     val loggedToday: LoggedSession? = sessions.firstOrNull { it.day == today }
 
+    val fix = remember(version) { store.place }
+    val locationPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            lastFix(context)?.let { (latitude, longitude) ->
+                store.setPlace(latitude, longitude)
+                version += 1
+            }
+        }
+    }
+
     // The day is assembled from the two anchors and what the training engine planned.
     // Everything adaptive comes from something the app already knows or one tap.
     val shortNight = store.shortNightOn(today.toString())
-    val hotDay = store.hotDayOn(today.toString()) || today.monthValue in 4..6
-    val yesterdayHard = sessions.any { it.day == today.minusDays(1) && it.sets >= 8 }
+    // Heat is a toggle he sets for today. Nothing decides for him that a month is hot.
+    val hotDay = store.hotDayOn(today.toString())
+    // Yesterday was hard when the plan he ran was advanced, not when a set count crossed
+    // a number nothing in the library defines.
+    val yesterdayHard = sessions.any {
+        it.day == today.minusDays(1) && it.difficulty >= dev.cadence.core.Difficulty.Advanced
+    }
     val trainingStart = java.time.LocalTime.of(store.trainingHour, store.trainingMinute)
-    val day = remember(protocols, training, profile, version, today, shortNight, hotDay, yesterdayHard, sessions) {
+    val minute = nowTime.withSecond(0).withNano(0)
+    val day = remember(protocols, training, profile, version, today, minute, shortNight, hotDay, yesterdayHard, sessions, fix) {
         val library = protocols ?: return@remember null
         if (!library.valid) return@remember null
         val trainingWindow = session?.takeIf { !it.isEmpty }?.let {
@@ -135,7 +167,7 @@ private fun CadenceApp() {
             dev.cadence.core.DayInputs(
                 wake = java.time.LocalTime.of(store.wakeHour, store.wakeMinute),
                 bed = java.time.LocalTime.of(store.bedHour, store.bedMinute),
-                sunset = sunsetFor(today),
+                sunset = sunsetFor(today, fix),
                 heat = hotDay,
                 shortNight = shortNight,
                 lateTraining = store.lateTraining,
@@ -143,18 +175,14 @@ private fun CadenceApp() {
                 training = trainingWindow,
                 done = store.doneOn(today.toString()),
                 missedAnchors = missed,
-                now = java.time.LocalTime.now()
+                now = minute
             )
         )
-        // Two passes: the first says how many anchors are already behind him, the second
-        // builds the day that follows from it.
+        // Two passes: the first says how many anchors that can actually be missed are
+        // already behind him, the second builds the day that follows from it. The count
+        // lives in the planner so the screen cannot drift from what the tests prove.
         val provisional = assemble(0)
-        val missed = provisional.slots.count {
-            it.role == dev.cadence.core.SlotRole.Anchor &&
-                it.start.isBefore(java.time.LocalTime.now()) &&
-                !it.done
-        }
-        assemble(missed)
+        assemble(dev.cadence.core.DayPlanner.missedAnchors(provisional, minute))
     }
 
     val notificationPermission = rememberLauncherForActivityResult(
@@ -178,7 +206,7 @@ private fun CadenceApp() {
             onFinish = {
                 val logged = current.log(profile.weightKg)
                 if (logged.blocks.any { it.completedSets > 0 }) {
-                    store.log(logged)
+                    store.log(logged.copy(difficulty = profile.maxDifficulty))
                     if (current.session.programId.isNotEmpty()) store.advanceProgram(current.session.programId)
                 }
                 running = null
@@ -344,6 +372,13 @@ private fun CadenceApp() {
                     lateTraining = store.lateTraining,
                     wake = java.time.LocalTime.of(store.wakeHour, store.wakeMinute),
                     bed = java.time.LocalTime.of(store.bedHour, store.bedMinute),
+                    sunset = sunsetFor(today, fix),
+                    hasPlace = fix != null,
+                    onUseLocation = { locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION) },
+                    onForgetPlace = {
+                        store.forgetPlace()
+                        version += 1
+                    },
                     onTrainingHour = { hour ->
                         store.trainingHour = hour
                         version += 1
@@ -432,13 +467,27 @@ private fun BottomBar(current: Tab, onSelect: (Tab) -> Unit) {
 }
 
 /**
- * Sunset at his latitude, by month. Chennai sits at 13N, so the sun sets between
- * about 17:45 and 18:25 through the year; the afternoon light is clamped to it.
+ * Today's sunset from the fix he allowed, or null when the app has never been given one.
+ * The day then anchors its afternoon light to the wake time instead of a guess.
  */
-private fun sunsetFor(day: java.time.LocalDate): java.time.LocalTime {
-    val hours = listOf(18, 18, 18, 18, 18, 18, 18, 18, 18, 17, 17, 17)
-    val minutes = listOf(0, 5, 10, 15, 20, 25, 25, 20, 10, 55, 45, 45)
-    return java.time.LocalTime.of(hours[day.monthValue - 1], minutes[day.monthValue - 1])
+private fun sunsetFor(day: java.time.LocalDate, fix: Pair<Double, Double>?): java.time.LocalTime? =
+    fix?.let { (latitude, longitude) ->
+        dev.cadence.core.Sun.sunset(day, latitude, longitude, java.time.ZoneId.systemDefault())
+    }
+
+/** The last fix the phone already has, if he has granted coarse location. */
+private fun lastFix(context: Context): Pair<Double, Double>? {
+    val granted = ContextCompat.checkSelfPermission(
+        context, Manifest.permission.ACCESS_COARSE_LOCATION
+    ) == PackageManager.PERMISSION_GRANTED
+    if (!granted) return null
+    return runCatching {
+        val manager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        val fix = manager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
+            ?: manager.getLastKnownLocation(LocationManager.PASSIVE_PROVIDER)
+            ?: manager.getLastKnownLocation(LocationManager.GPS_PROVIDER)
+        fix?.let { it.latitude to it.longitude }
+    }.getOrNull()
 }
 
 /** Three other movements for the same job, for the swap button mid-session. */

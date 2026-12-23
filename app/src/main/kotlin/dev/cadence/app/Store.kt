@@ -52,6 +52,26 @@ class Store(context: Context) {
     val profile: Profile
         get() = Profile(weightKg = weightKg, minutes = minutes, maxDifficulty = difficulty, equipment = kit)
 
+    /**
+     * Where the phone was when he let the app look, used for one thing: today's sunset.
+     * Nothing is stored until he taps the button in Setup, and it never leaves the phone.
+     */
+    val place: Pair<Double, Double>?
+        get() = if (prefs.contains("lat") && prefs.contains("lon")) {
+            prefs.getFloat("lat", 0f).toDouble() to prefs.getFloat("lon", 0f).toDouble()
+        } else null
+
+    fun setPlace(latitude: Double, longitude: Double) {
+        prefs.edit()
+            .putFloat("lat", latitude.toFloat())
+            .putFloat("lon", longitude.toFloat())
+            .apply()
+    }
+
+    fun forgetPlace() {
+        prefs.edit().remove("lat").remove("lon").apply()
+    }
+
     // ---------------------------------------------------------------- the day
 
     var wakeHour: Int

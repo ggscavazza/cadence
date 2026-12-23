@@ -330,6 +330,10 @@ class ScreenshotTest {
                 onLateTraining = {},
                 onWake = {},
                 onBed = {},
+                sunset = java.time.LocalTime.of(17, 49),
+                hasPlace = true,
+                onUseLocation = {},
+                onForgetPlace = {},
                 onBack = {}
             )
         }

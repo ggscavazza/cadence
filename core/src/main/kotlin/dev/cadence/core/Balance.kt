@@ -32,7 +32,13 @@ data class LoggedSession(
     /** Set when the session came from a program, which is what adherence counts. */
     val programId: String = "",
     val week: Int = 0,
-    val dayLabel: String = ""
+    val dayLabel: String = "",
+    /**
+     * The difficulty the session was run at, taken from the plan rather than guessed
+     * afterwards from a set count. The next day reads this to decide whether yesterday
+     * was hard; sessions logged before this field existed read as Intermediate.
+     */
+    val difficulty: Difficulty = Difficulty.Intermediate
 ) {
     val day: LocalDate get() = LocalDate.parse(date)
     val kcal: Double get() = blocks.sumOf { it.kcal }

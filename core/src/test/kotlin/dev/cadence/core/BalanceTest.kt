@@ -112,4 +112,18 @@ class BalanceTest {
         assertEquals(session.kcal, logged.kcal, 1e-9)
         assertEquals(monday, logged.day)
     }
+    @Test
+    fun `a session keeps the difficulty it was run at`() {
+        val catalog = Catalog.bundled()
+        val profile = Profile(weightKg = 80.0, minutes = 15, equipment = setOf("Bodyweight"))
+        val session = Planner.plan(catalog, profile, monday)
+        val logged = SessionLog.from(session, profile.weightKg)
+            .copy(difficulty = Difficulty.Advanced)
+        val decoded = SessionLog.decode(SessionLog.encode(listOf(logged))).single()
+        assertEquals(Difficulty.Advanced, decoded.difficulty)
+        // A log written before the field existed reads as Intermediate rather than failing.
+        val older = SessionLog.encode(listOf(logged)).replace(",\"difficulty\":\"advanced\"", "")
+        assertEquals(Difficulty.Intermediate, SessionLog.decode(older).single().difficulty)
+    }
+
 }

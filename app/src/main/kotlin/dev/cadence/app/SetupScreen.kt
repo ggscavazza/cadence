@@ -45,6 +45,11 @@ fun SetupScreen(
     onLateTraining: (Boolean) -> Unit,
     onWake: (java.time.LocalTime) -> Unit,
     onBed: (java.time.LocalTime) -> Unit,
+    /** Today's sunset from the fix he allowed, or null when the app has none. */
+    sunset: java.time.LocalTime?,
+    hasPlace: Boolean,
+    onUseLocation: () -> Unit,
+    onForgetPlace: () -> Unit,
     onBack: () -> Unit
 ) {
     var weight by remember { mutableStateOf(profile.weightKg) }
@@ -105,6 +110,25 @@ fun SetupScreen(
                 modifier = Modifier.width(90.dp)
             )
             Stepper("+") { onBed(bed.plusMinutes(15)) }
+        }
+
+        Spacer(Modifier.height(20.dp))
+        SectionLabel("Sunset")
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = when {
+                sunset != null -> "Today it sets at ${sunset.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))}, from this phone's last known location."
+                hasPlace -> "The phone has no fix today, so the afternoon light follows your wake time instead."
+                else -> "The afternoon light follows your wake time. Let the app read this phone's location and it will use the real sunset instead. Nothing leaves the phone."
+            },
+            color = Ink.muted,
+            fontSize = 13.sp,
+            lineHeight = 18.sp
+        )
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (hasPlace) Choice("Forget location", true) { onForgetPlace() }
+            else Choice("Use this phone's location", false) { onUseLocation() }
         }
 
         Spacer(Modifier.height(20.dp))
