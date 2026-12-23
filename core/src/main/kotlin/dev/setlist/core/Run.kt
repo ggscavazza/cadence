@@ -69,9 +69,8 @@ class SessionRun(val session: Session) {
 
     /** Seconds of rest to run after the set just finished, 0 when the block is done. */
     fun restAfterSet(): Int {
-        val block = runs.getOrNull(index - 1) ?: return 0
-        return if (block.completedSets >= block.block.sets && index >= runs.size) 0
-        else block.block.restSeconds
+        val block = current ?: return 0
+        return if (block.completedSets in 1 until block.block.sets) block.block.restSeconds else 0
     }
 
     private fun advance() {

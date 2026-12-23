@@ -75,6 +75,7 @@ A JSON array, one record per exercise:
 - `images`: two asset paths, start then end. The stem is the **art id**, not the
   exercise id, because many exercises share one drawing (897 exercises, 179 art
   ids). Load `assets/<path>` directly.
+- A shared pictogram shows the movement pattern, not that specific exercise: 31 pictogram pairs cover 731 exercises, so two different movements inside one pattern can look the same. Everkinetic drawings are per-movement.
 - `artSource`: `everkinetic` (CC BY-SA 4.0, credit line required, see NOTICE.md)
   or `setlist` (ours, no credit needed).
 
@@ -96,6 +97,13 @@ instead. Saved programs can reference `id` and expect it to survive a rebuild.
   in a gym ("secure your feet"), not as form coaching. Show them, but do not
   treat them as a substitute for the drawing.
 - Equipment is single-valued per exercise because the dataset is.
+
+## Three keys are drawn but not shipped
+
+`wall-sit`, `hollow-hold` and `jump-rope` are defined in `build/poses.py` and deliberately not
+rendered, because no exercise in the 897 names those movements (checked by name and by
+instructions; the closest are Fast Skipping and Box Skip, which are jumps without a rope and
+stay on the jump figure). If a future dataset adds them, re-run `render_art.py` and they appear.
 
 ## Rebuilding
 

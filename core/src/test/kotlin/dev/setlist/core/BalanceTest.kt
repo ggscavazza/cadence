@@ -53,7 +53,9 @@ class BalanceTest {
         val weekly = mapOf(Muscle.Chest to 14.0, Muscle.Back to 2.0)
         val deficits = Balance.deficits(weekly)
         assertEquals(0.0, deficits.getValue(Muscle.Chest))
-        assertEquals(8.0, deficits.getValue(Muscle.Back))
+        // The back band follows the shipped library, which maps lats and middle back
+        // onto one muscle, so the floor is read from the band rather than hard-coded.
+        assertEquals(Balance.targets.getValue(Muscle.Back).first - 2.0, deficits.getValue(Muscle.Back))
         assertEquals(Muscle.entries.size, deficits.size)
     }
 

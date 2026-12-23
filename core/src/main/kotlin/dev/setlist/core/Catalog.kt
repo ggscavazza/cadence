@@ -30,8 +30,12 @@ object Catalog {
         val slug = string(o, "id") ?: string(o, "slug") ?: return null
         val patterns = (strings(o, "patterns") + strings(o, "movementPattern"))
             .mapNotNull(Pattern::parse)
+        // The shipped library is normalised to the twelve equipment strings. The older
+        // MoveKit-shaped fixture carries terms like Chair and Wall, which mean something
+        // to a bodyweight profile, so only library records get normalised.
+        val librarySchema = o.containsKey("category") || o.containsKey("metSource")
         val equipment = strings(o, "equipment")
-            .map(Equipment::parse)
+            .map { if (librarySchema) Equipment.parse(it) else it.trim() }
             .distinct()
             .ifEmpty { listOf(Equipment.Bodyweight) }
         val category = Category.parse(string(o, "category"))

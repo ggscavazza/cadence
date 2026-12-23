@@ -29,7 +29,8 @@ object Programs {
         step: Int = 0,
         cap: Int = 0,
         timed: Boolean = seconds > 0,
-        equipment: List<String> = emptyList()
+        equipment: List<String> = emptyList(),
+        repeatable: Boolean = false
     ) = Slot(
         role = role,
         names = names,
@@ -42,7 +43,8 @@ object Programs {
         seconds = seconds,
         restSeconds = rest,
         step = step,
-        cap = cap
+        cap = cap,
+        repeatable = repeatable
     )
 
     // ---------------------------------------------------------------- calisthenics
@@ -61,9 +63,12 @@ object Programs {
                 sets = 2, reps = 6, rest = 60, step = 1, cap = 12
             ),
             s(
-                "Shoulders", names = listOf("Pike Push-Up", "Pike Pushups"),
-                patterns = listOf(Pattern.Push), muscles = listOf(Muscle.Shoulders),
-                sets = 2, reps = 5, rest = 75, step = 1, cap = 10
+                // No beginner bodyweight push exists with the shoulders as the primary
+                // mover, so the beginner overhead progression is the feet-elevated
+                // push-up; the pike push-up arrives with the intermediate plans.
+                "Push, upper chest", names = listOf("Decline Push-Up", "Push-Ups With Feet Elevated", "Pushups"),
+                patterns = listOf(Pattern.Push), muscles = listOf(Muscle.Chest),
+                sets = 2, reps = 6, rest = 75, step = 1, cap = 12
             ),
             s(
                 "Core", names = listOf("Plank"), patterns = listOf(Pattern.Core),
@@ -88,9 +93,12 @@ object Programs {
                 sets = 2, reps = 8, rest = 60, step = 1, cap = 15
             ),
             s(
-                "Calves", names = listOf("Standing Calf Raises", "Calf Raise"),
-                patterns = listOf(Pattern.Isolation), muscles = listOf(Muscle.Calves),
-                sets = 3, reps = 15, rest = 45, step = 2, cap = 30
+                // The library has no bodyweight calf strength movement: every bodyweight
+                // calf record is a stretch or a mobility drill. Calves get their work from
+                // the squats and lunges here rather than from a fake calf raise.
+                "Core, anti-rotation", names = listOf("Dead Bug", "Bird Dog", "Plank"),
+                patterns = listOf(Pattern.Core), muscles = listOf(Muscle.Core),
+                sets = 2, reps = 10, rest = 45, step = 1, cap = 20
             )
         ),
         day(
@@ -150,7 +158,7 @@ object Programs {
             s("Back, width", listOf("Chin-Up", "Lat Pulldown"), listOf(Pattern.Pull), listOf(Muscle.Back), sets = 3, reps = 6, rest = 90, step = 1, cap = 12),
             s("Biceps", listOf("Dumbbell Bicep Curl", "Bicep Curl", "Chin-Up"), listOf(Pattern.Pull), listOf(Muscle.Biceps), sets = 3, reps = 10, rest = 60, step = 1, cap = 15),
             s("Rear shoulders", listOf("Face Pull", "Reverse Fly"), listOf(Pattern.Pull), listOf(Muscle.Shoulders), sets = 2, reps = 12, rest = 60, step = 2, cap = 20),
-            s("Hang", listOf("Dead Hang", "Hanging"), listOf(Pattern.Pull), listOf(Muscle.Forearms), sets = 2, seconds = 30, rest = 60, step = 5, cap = 90)
+            s("Biceps, volume", listOf("Hammer Curl", "Dumbbell Bicep Curl", "Chin-Up"), listOf(Pattern.Pull), listOf(Muscle.Biceps), sets = 2, reps = 12, rest = 60, step = 2, cap = 20)
         ),
         day(
             "Legs A",
@@ -174,7 +182,7 @@ object Programs {
             s("Back, width", listOf("Chin-Up", "Pullups"), listOf(Pattern.Pull), listOf(Muscle.Back), sets = 3, reps = 5, rest = 90, step = 1, cap = 12),
             s("Biceps", listOf("Dumbbell Bicep Curl", "Hammer Curl"), listOf(Pattern.Pull), listOf(Muscle.Biceps), sets = 3, reps = 12, rest = 60, step = 2, cap = 18),
             s("Traps", listOf("Shrug", "Dumbbell Shrug"), listOf(Pattern.Pull), listOf(Muscle.Trapezius), sets = 2, reps = 12, rest = 60, step = 2, cap = 20),
-            s("Grip", listOf("Dead Hang", "Farmers Walk"), listOf(Pattern.Pull), listOf(Muscle.Forearms), sets = 2, seconds = 40, rest = 60, step = 5, cap = 120)
+            s("Back, one arm", listOf("One Arm Lat Pulldown", "Dumbbell Row", "Inverted Row"), listOf(Pattern.Pull), listOf(Muscle.Back), sets = 2, reps = 10, rest = 60, step = 2, cap = 20)
         ),
         day(
             "Legs B",
@@ -256,7 +264,9 @@ object Programs {
         sets = 1,
         seconds = seconds,
         rest = 0,
-        timed = true
+        timed = true,
+        // A running day is the same two movements alternating, so they repeat by design.
+        repeatable = true
     )
 
     private fun runDay(label: String, vararg work: Pair<String, Int>): ProgramDay {
@@ -367,27 +377,27 @@ object Programs {
     private val mobilityDays = listOf(
         day(
             "Hips and ankles",
-            s("Hip flexor", listOf("Kneeling Hip Flexor Stretch", "Hip Flexor Stretch"), listOf(Pattern.Stretch), listOf(Muscle.Quadriceps), sets = 2, seconds = 45, rest = 15, step = 5, cap = 60),
-            s("90/90", listOf("90/90 Hip Switches", "90/90 Stretch"), listOf(Pattern.Mobility), listOf(Muscle.Glutes), sets = 2, seconds = 45, rest = 15, step = 5, cap = 60),
-            s("Ankle", listOf("Ankle Circles", "Calf Stretch"), listOf(Pattern.Mobility), listOf(Muscle.Calves), sets = 2, seconds = 30, rest = 15, step = 5, cap = 60),
-            s("Hamstring", listOf("Standing Hamstring Stretch", "Seated Hamstring Stretch"), listOf(Pattern.Stretch), listOf(Muscle.Hamstrings), sets = 2, seconds = 45, rest = 15, step = 5, cap = 60),
-            s("Adductors", listOf("Butterfly Stretch", "Adductor Stretch"), listOf(Pattern.Stretch), listOf(Muscle.Adductors), sets = 2, seconds = 45, rest = 15, step = 5, cap = 60)
+            s("Hip flexor", listOf("Kneeling Hip Flexor", "All Fours Quad Stretch"), listOf(Pattern.Stretch), listOf(Muscle.Quadriceps), sets = 2, seconds = 45, rest = 15, step = 5, cap = 60),
+            s("Glutes", listOf("One Knee To Chest", "Lying Glute", "Knee Across The Body"), listOf(Pattern.Stretch, Pattern.Mobility), listOf(Muscle.Glutes), sets = 2, seconds = 45, rest = 15, step = 5, cap = 60),
+            s("Ankles", listOf("Ankle Circles", "Knee Circles"), listOf(Pattern.Mobility), listOf(Muscle.Calves), sets = 2, seconds = 30, rest = 15, step = 5, cap = 60),
+            s("Hamstrings", listOf("Seated Floor Hamstring Stretch", "Leg-Up Hamstring Stretch", "Runner's Stretch"), listOf(Pattern.Stretch), listOf(Muscle.Hamstrings), sets = 2, seconds = 45, rest = 15, step = 5, cap = 60),
+            s("Adductors", listOf("Adductor/Groin", "Side Lying Groin Stretch"), listOf(Pattern.Stretch), listOf(Muscle.Adductors), sets = 2, seconds = 45, rest = 15, step = 5, cap = 60)
         ),
         day(
             "Shoulders and upper back",
-            s("Chest opener", listOf("Doorway Stretch", "Chest Stretch"), listOf(Pattern.Stretch), listOf(Muscle.Chest), sets = 2, seconds = 45, rest = 15, step = 5, cap = 60),
-            s("Thoracic", listOf("Cat-Cow", "Thoracic Extension"), listOf(Pattern.Mobility), listOf(Muscle.Back), sets = 2, seconds = 45, rest = 15, step = 5, cap = 60),
-            s("Shoulder circles", listOf("Shoulder Circles", "Arm Circles"), listOf(Pattern.Mobility), listOf(Muscle.Shoulders), sets = 2, seconds = 30, rest = 15, step = 5, cap = 60),
-            s("Neck", listOf("Neck Stretch", "Neck Side Stretch"), listOf(Pattern.Stretch), listOf(Muscle.Neck), sets = 2, seconds = 30, rest = 15, step = 5, cap = 60),
-            s("Wrists", listOf("Wrist Circles", "Wrist Stretch"), listOf(Pattern.Mobility), listOf(Muscle.Forearms), sets = 2, seconds = 30, rest = 15, step = 5, cap = 60)
+            s("Chest opener", listOf("Dynamic Chest Stretch", "Elbows Back"), listOf(Pattern.Stretch), listOf(Muscle.Chest), sets = 2, seconds = 45, rest = 15, step = 5, cap = 60),
+            s("Thoracic", listOf("Middle Back Stretch", "Upper Back Stretch", "Cat Stretch"), listOf(Pattern.Stretch, Pattern.Mobility), listOf(Muscle.Back), sets = 2, seconds = 45, rest = 15, step = 5, cap = 60),
+            s("Shoulders", listOf("Shoulder Circles", "Arm Circles", "Elbow Circles"), listOf(Pattern.Mobility), listOf(Muscle.Shoulders), sets = 2, seconds = 30, rest = 15, step = 5, cap = 60),
+            s("Neck", listOf("Chin To Chest Stretch", "Side Neck Stretch"), listOf(Pattern.Stretch), listOf(Muscle.Neck), sets = 2, seconds = 30, rest = 15, step = 5, cap = 60),
+            s("Wrists", listOf("Wrist Circles", "Kneeling Forearm Stretch"), listOf(Pattern.Mobility, Pattern.Stretch), listOf(Muscle.Forearms), sets = 2, seconds = 30, rest = 15, step = 5, cap = 60)
         ),
         day(
             "Spine and hips",
-            s("Rotation", listOf("Spinal Rotation", "Russian Twist"), listOf(Pattern.Rotation), listOf(Muscle.Core), sets = 2, seconds = 45, rest = 15, step = 5, cap = 60),
-            s("Glutes", listOf("Pigeon Stretch", "Figure Four Stretch"), listOf(Pattern.Stretch), listOf(Muscle.Glutes), sets = 2, seconds = 45, rest = 15, step = 5, cap = 60),
-            s("Lower back", listOf("Child's Pose", "Knee to Chest"), listOf(Pattern.Stretch), listOf(Muscle.LowerBack), sets = 2, seconds = 45, rest = 15, step = 5, cap = 60),
-            s("Hip flexor, other side", listOf("Kneeling Hip Flexor Stretch", "Couch Stretch"), listOf(Pattern.Stretch), listOf(Muscle.Quadriceps), sets = 2, seconds = 45, rest = 15, step = 5, cap = 60),
-            s("Calves", listOf("Calf Stretch", "Downward Dog"), listOf(Pattern.Stretch), listOf(Muscle.Calves), sets = 2, seconds = 45, rest = 15, step = 5, cap = 60)
+            s("Rotation", listOf("Seated Spinal Twist", "Reverse Lunge with Torso Rotation"), listOf(Pattern.Stretch, Pattern.Mobility, Pattern.Rotation), listOf(Muscle.Core, Muscle.LowerBack), sets = 2, seconds = 45, rest = 15, step = 5, cap = 60),
+            s("Glutes", listOf("Lying Crossover", "Knee Across The Body", "One Knee To Chest"), listOf(Pattern.Stretch, Pattern.Mobility), listOf(Muscle.Glutes), sets = 2, seconds = 45, rest = 15, step = 5, cap = 60),
+            s("Lower back", listOf("Cat Stretch", "Child's Pose", "Hug Knees To Chest"), listOf(Pattern.Stretch), listOf(Muscle.LowerBack), sets = 2, seconds = 45, rest = 15, step = 5, cap = 60),
+            s("Hip flexor", listOf("Kneeling Hip Flexor", "On Your Side Quad Stretch"), listOf(Pattern.Stretch), listOf(Muscle.Quadriceps), sets = 2, seconds = 45, rest = 15, step = 5, cap = 60),
+            s("Calves", listOf("Standing Soleus And Achilles Stretch", "Calf Stretch Elbows Against Wall"), listOf(Pattern.Stretch), listOf(Muscle.Calves), sets = 2, seconds = 45, rest = 15, step = 5, cap = 60)
         )
     )
 

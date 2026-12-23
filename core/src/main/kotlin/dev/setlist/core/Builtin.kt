@@ -19,7 +19,7 @@ object Builtin {
             secondary = listOf(Muscle.Glutes, Muscle.Hamstrings, Muscle.Core),
             equipment = listOf(Equipment.Bodyweight),
             patterns = listOf(Pattern.Cardio),
-            difficulty = Difficulty.Intermediate,
+            difficulty = Difficulty.Beginner,
             met = 8.3, // running at 8 km/h, Compendium 2011 code 12050
             mechanic = Mechanic.Compound,
             force = Force.Other,

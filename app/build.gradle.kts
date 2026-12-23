@@ -20,6 +20,10 @@ android {
         compose = true
     }
 
+    // The exercise library lives at the repo root so the pipeline that builds it and the
+    // app that ships it are looking at the same files, with no second copy in git.
+    sourceSets["main"].assets.srcDir("../library")
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

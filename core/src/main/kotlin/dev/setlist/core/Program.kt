@@ -32,7 +32,9 @@ data class Slot(
     /** Reps or seconds added per week. */
     val step: Int = 0,
     /** Ceiling for reps or seconds. 0 means no ceiling. */
-    val cap: Int = 0
+    val cap: Int = 0,
+    /** True when the same exercise may appear more than once in one day, as intervals do. */
+    val repeatable: Boolean = false
 ) {
     /** The prescription for a given week of the program. */
     fun setsIn(week: Int): Int = sets
@@ -159,7 +161,7 @@ object ProgramResolver {
 
     /** Name preferences first, then the slot's criteria. Deterministic. */
     fun pick(slot: Slot, pool: List<Exercise>, used: Set<String>): Exercise? {
-        val open = pool.filter { it.slug !in used }
+        val open = if (slot.repeatable) pool else pool.filter { it.slug !in used }
         if (open.isEmpty()) return null
 
         slot.names.forEach { wanted ->
@@ -167,8 +169,7 @@ object ProgramResolver {
             open.firstOrNull { normalize(it.name) == key }?.let { return it }
         }
         slot.names.forEach { wanted ->
-            val key = normalize(wanted)
-            open.firstOrNull { normalize(it.name).contains(key) || key.contains(normalize(it.name)) }?.let { return it }
+            open.firstOrNull { containsPhrase(it.name, wanted) }?.let { return it }
         }
 
         val byCriteria = open.filter { ex ->
@@ -191,6 +192,16 @@ object ProgramResolver {
 
     private fun normalize(text: String): String =
         text.lowercase().filter { it.isLetterOrDigit() }
+
+    /** True when [phrase] appears in [name] as whole words, not as a fragment of one. */
+    private fun containsPhrase(name: String, phrase: String): Boolean {
+        val nameTokens = name.lowercase().split(' ', '-', '/', ',').filter { it.isNotBlank() }
+        val phraseTokens = phrase.lowercase().split(' ', '-', '/', ',').filter { it.isNotBlank() }
+        if (phraseTokens.isEmpty() || phraseTokens.size > nameTokens.size) return false
+        return (0..nameTokens.size - phraseTokens.size).any { start ->
+            phraseTokens.indices.all { offset -> nameTokens[start + offset] == phraseTokens[offset] }
+        }
+    }
 }
 
 /** Weeks of a program, built from one day set plus a progression rule. */
@@ -207,13 +218,20 @@ internal object ProgramBuild {
         deloadEvery: Int = 0
     ): List<ProgramWeek> = (1..weeks).map { week ->
         val deload = deloadEvery > 0 && week % deloadEvery == 0 && week != weeks
-        val effective = if (deload) (week - 1).coerceAtLeast(1) else week
         ProgramWeek(
             number = week,
             label = if (deload) "Deload" else "",
             days = days.map { day ->
                 day.copy(slots = day.slots.map { slot ->
-                    slot.copy(sets = if (deload) (slot.sets - 1).coerceAtLeast(1) else slot.sets)
+                    if (!deload) slot
+                    else slot.copy(
+                        // The deload keeps the reps of the week before and adds none,
+                        // so the week after it resumes from where week three left off.
+                        reps = if (slot.reps > 0) slot.reps + slot.step * (week - 2) else slot.reps,
+                        seconds = if (slot.seconds > 0) slot.seconds + slot.step * (week - 2) else slot.seconds,
+                        sets = (slot.sets - 1).coerceAtLeast(1),
+                        step = 0
+                    )
                 })
             }
         )
