@@ -281,10 +281,6 @@ class DayTest {
     @Test
     fun `the boundaries nobody can tick are not counted as misses`() {
         val (_, shown) = openAllDayUntil(LocalTime.of(23, 0))
-        assertTrue(
-            "caffeine.cutoff" !in shown || true,
-            "a boundary is never counted even when it is shown"
-        )
         val day = asTheAppBuildsIt(LocalTime.of(23, 0), shown = setOf("sleep.consistency", "caffeine.cutoff", "sleep.environment"))
         assertEquals(
             0,
@@ -307,6 +303,56 @@ class DayTest {
             "an optional slot was counted as a miss, so the app punishes him for using the option it offered"
         )
         assertTrue(!day.minimal, "skipping only optional slots collapsed the day")
+    }
+
+    @Test
+    fun `the dip survives the cut-off on a sixteen-hour day`() {
+        val pairs = listOf(
+            LocalTime.of(7, 0) to LocalTime.of(23, 0),
+            LocalTime.of(8, 30) to LocalTime.of(0, 30),
+            LocalTime.of(6, 0) to LocalTime.of(22, 0),
+            LocalTime.of(7, 0) to LocalTime.of(0, 0)
+        )
+        for ((wake, bed) in pairs) {
+            val day = DayPlanner.assemble(library, officeDay.copy(wake = wake, bed = bed, now = wake.plusHours(6)))
+            val dip = day.slots.firstOrNull { it.protocolId == "rest.nsdr" }
+            assertTrue(
+                dip != null,
+                "the deep-rest slot is missing for a $wake wake and a $bed bed: " +
+                    day.slots.joinToString { "${it.protocolId}@${it.start}" }
+            )
+        }
+    }
+
+    @Test
+    fun `an anchor never deletes a core slot, it moves it`() {
+        // 07:00/22:00 has no collision; 07:00/23:00 puts the dip on the cut-off's minute.
+        val clear = DayPlanner.assemble(library, officeDay.copy(bed = LocalTime.of(22, 0)))
+        val collided = DayPlanner.assemble(library, officeDay.copy(bed = LocalTime.of(23, 0)))
+        fun core(day: Day) = day.slots.filter { it.role != SlotRole.Anchor }.map { it.protocolId }.toSet()
+        assertEquals(
+            core(clear),
+            core(collided),
+            "a collision resolved by deleting a core slot instead of moving it"
+        )
+        val clearDip = clear.slots.first { it.protocolId == "rest.nsdr" }
+        val collidedDip = collided.slots.first { it.protocolId == "rest.nsdr" }
+        assertTrue(
+            collidedDip.start != clearDip.start,
+            "the dip did not move: it is at ${collidedDip.start} in both days"
+        )
+    }
+
+    @Test
+    fun `when every prompt is behind him there is no open card`() {
+        val late = DayPlanner.assemble(library, officeDay.copy(now = LocalTime.of(23, 30)))
+        assertTrue(
+            late.current == null,
+            "at 23:30 the open card is ${late.current?.protocolId} at ${late.current?.start}, " +
+                "whose window shut hours ago"
+        )
+        val afternoon = DayPlanner.assemble(library, officeDay.copy(now = LocalTime.of(15, 0)))
+        assertTrue(afternoon.current != null, "at 15:00 nothing is open")
     }
 
 }
