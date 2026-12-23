@@ -508,9 +508,9 @@ class ScreenshotTest {
                 onWake = {},
                 onBed = {},
                 sunset = java.time.LocalTime.of(17, 49),
-                hasPlace = true,
+                hasSunset = true,
                 onUseLocation = {},
-                onForgetPlace = {},
+                onForgetSunset = {},
                 onBack = {}
             )
         }

@@ -4,9 +4,10 @@
     <!-- The rest timer holds a countdown notification so the phone can be put down
          between sets. Nothing here reaches the network: the app has no network permission. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- Coarse location only, and only if he taps the button in Setup: it is used for
-         one thing, today's sunset, computed on the phone. The app still has no network
-         permission, so nothing about where he is can leave the device. -->
+    <!-- Coarse location only, and only if he taps the button in Setup. It is used for one
+         thing, today's sunset, which is computed on the phone and kept as a time; the
+         latitude and longitude are never written to the device. The app has no network
+         permission at all, so nothing about where he is can leave the phone. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
