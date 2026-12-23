@@ -15,12 +15,23 @@ Everything runs on the phone. No account, no sync, no server, no network permiss
 The catalogue comes from [MoveKit's open exercise index](https://github.com/movekit-dev/exercise-database),
 708 exercises of structured metadata, licensed CC BY 4.0.
 
-Cadence ships 351 of them: every exercise that needs nothing but your bodyweight, a wall, a
-chair, or one piece of portable kit. Benches, barbells, machines and cables are left out on
-purpose, so the library is something you can use in a hotel room or a park as easily as a gym.
+At runtime, the app reads `library/library.json` (mounted as `assets/library.json` by
+`app/build.gradle.kts`), which ships **897 records** built from Free Exercise DB, MoveKit
+metadata (MET, movement pattern, difficulty), and Everkinetic drawings. If `assets/library.json`
+is missing or empty, `app/src/main/kotlin/dev/cadence/app/LibraryLoad.kt` falls back to
+`core/src/main/resources/catalog.json` (**351 records**), the portable subset of MoveKit's
+index (bodyweight, wall, chair, or one piece of portable kit; no benches, barbells, machines,
+or cables).
 
-`tools/build_catalog.py` regenerates `core/src/main/resources/catalog.json` from the published
-index. It keeps the fields the app actually uses:
+To regenerate `library/library.json`, fetch the source datasets first and then run the library
+builder:
+
+```
+python3 library/tools/fetch_sources.py
+python3 library/tools/build_library.py --out library
+```
+
+It keeps the fields the app actually uses:
 
 | Field | Used for |
 | --- | --- |
@@ -75,15 +86,22 @@ this repo pins Gradle 8.7 and fetches it on first use, so a fresh clone needs no
 ./gradlew :app:assembleDebug
 ```
 
-CI runs both on every push to `main` and on every pull request, and uploads the test report and
-the rendered screens as artifacts.
+On every push to `main` and every pull request, `.github/workflows/ci.yml` runs five jobs:
+- **Unit tests** (`./gradlew :core:test --stacktrace`, uploads `core-test-results`)
+- **Screenshot renders** (`./gradlew :app:testDebugUnitTest --tests "dev.cadence.app.ScreenshotTest" --stacktrace`, uploads `cadence-renders`)
+- **Protocol data** (validates `protocols/protocols.json`, checks `AT-A-GLANCE.md` with `build.py --check`, runs `mutations.py`, and verifies that a missing `protocols.id-lock.json` fails)
+- **Release size** (`./gradlew :app:assembleRelease -PallowUnsigned=true --stacktrace`, fails if the APK exceeds 15 MB)
+- **Signed release** (builds a signed release APK using repository secrets, verifies the signing certificate is `CN=Cadence` rather than the debug key, and uploads `cadence-release-apk`)
+
+CI does not run `:app:assembleDebug` and does not upload a debug APK.
 
 ## Layout
 
 ```
-core/    pure Kotlin: catalogue, session planner, energy, weekly volume
-app/     Compose UI, dark only, one Activity
-tools/   build_catalog.py, which turns MoveKit's index into the shipped catalogue
+core/       pure Kotlin: fallback catalogue (catalog.json), session planner, energy, weekly volume
+app/        Compose UI, dark only, one Activity (mounts library/ and protocols/ as assets)
+library/    shipped exercise library (library.json, 897 records) and tools/ (fetch_sources.py, build_library.py)
+protocols/  protocol library data, validator, mutation tests, and generated AT-A-GLANCE.md
 ```
 
 ## Licence
