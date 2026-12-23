@@ -52,6 +52,47 @@ class Store(context: Context) {
     val profile: Profile
         get() = Profile(weightKg = weightKg, minutes = minutes, maxDifficulty = difficulty, equipment = kit)
 
+    // ---------------------------------------------------------------- the day
+
+    var wakeHour: Int
+        get() = prefs.getInt("wakeHour", 7)
+        set(value) {
+            prefs.edit().putInt("wakeHour", value).apply()
+        }
+
+    var wakeMinute: Int
+        get() = prefs.getInt("wakeMinute", 0)
+        set(value) {
+            prefs.edit().putInt("wakeMinute", value).apply()
+        }
+
+    var bedHour: Int
+        get() = prefs.getInt("bedHour", 23)
+        set(value) {
+            prefs.edit().putInt("bedHour", value).apply()
+        }
+
+    var bedMinute: Int
+        get() = prefs.getInt("bedMinute", 0)
+        set(value) {
+            prefs.edit().putInt("bedMinute", value).apply()
+        }
+
+    /** Protocols marked done, keyed by date so yesterday's do not count today. */
+    fun doneOn(date: String): Set<String> =
+        prefs.getStringSet("done:$date", null)?.toSet() ?: emptySet()
+
+    fun setDone(date: String, protocolId: String, done: Boolean) {
+        val current = doneOn(date).toMutableSet()
+        if (done) current += protocolId else current -= protocolId
+        prefs.edit().putStringSet("done:$date", current).apply()
+    }
+
+    /** How many of the last fourteen mornings had the morning anchor. */
+    fun morningsWithLight(today: java.time.LocalDate): Int = (0 until 14).count { back ->
+        "light.morning" in doneOn(today.minusDays(back.toLong()).toString())
+    }
+
     // ---------------------------------------------------------------- the log
 
     fun sessions(): List<LoggedSession> = SessionLog.decode(prefs.getString("log", "") ?: "")

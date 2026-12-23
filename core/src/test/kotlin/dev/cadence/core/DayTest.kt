@@ -1,0 +1,155 @@
+package dev.cadence.core
+
+import java.io.File
+import java.time.LocalTime
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/**
+ * The day is the product, so its rules are tested rather than eyeballed: the
+ * anchors, the three-prompt cap, the heat branch, the training conflicts and the
+ * minimal day.
+ */
+class DayTest {
+
+    private val library = Protocols.parse(File("../protocols/protocols.json").readText())
+
+    private val officeDay = DayInputs(
+        wake = LocalTime.of(7, 0),
+        bed = LocalTime.of(23, 0),
+        sunset = LocalTime.of(17, 45),
+        now = LocalTime.of(9, 0)
+    )
+
+    private fun slot(day: Day, id: String) = day.slots.firstOrNull { it.protocolId == id }
+
+    @Test
+    fun `the day hangs off the two anchors`() {
+        val early = DayPlanner.assemble(library, officeDay)
+        val late = DayPlanner.assemble(library, officeDay.copy(wake = LocalTime.of(8, 30), bed = LocalTime.of(0, 30)))
+
+        val earlyLight = slot(early, "light.morning")!!
+        val lateLight = slot(late, "light.morning")!!
+        assertEquals(LocalTime.of(7, 5), earlyLight.start)
+        assertEquals(LocalTime.of(8, 35), lateLight.start)
+
+        // The cut-off is ten hours before bed, whichever bed that is.
+        assertEquals(LocalTime.of(13, 0), slot(early, "caffeine.cutoff")!!.start)
+        assertEquals(LocalTime.of(14, 30), slot(late, "caffeine.cutoff")!!.start)
+    }
+
+    @Test
+    fun `the evening is built backwards from bed`() {
+        val day = DayPlanner.assemble(library, officeDay)
+        assertEquals(LocalTime.of(20, 0), slot(day, "food.window")!!.start)
+        assertEquals(LocalTime.of(22, 0), slot(day, "sleep.winddown")!!.start)
+        assertEquals(LocalTime.of(21, 0), slot(day, "light.evening-dim")!!.start)
+        assertEquals(LocalTime.of(22, 30), slot(day, "sleep.environment")!!.start)
+    }
+
+    @Test
+    fun `the afternoon light stops before sunset`() {
+        val day = DayPlanner.assemble(library, officeDay)
+        val afternoon = slot(day, "light.afternoon")!!
+        assertTrue(
+            !afternoon.end.isAfter(LocalTime.of(17, 0)),
+            "afternoon light ran to ${afternoon.end} against a 17:45 sunset"
+        )
+    }
+
+    @Test
+    fun `heat drops the afternoon light and keeps the morning`() {
+        val day = DayPlanner.assemble(library, officeDay.copy(heat = true))
+        assertTrue(slot(day, "light.afternoon") == null, "afternoon light survived a hot day")
+        assertTrue(slot(day, "light.morning") != null, "the morning light is the one that stays")
+        assertTrue(day.sentence.contains("hot"), "the sentence should say it is hot: ${day.sentence}")
+    }
+
+    @Test
+    fun `at most three prompts, and none after lights down`() {
+        val day = DayPlanner.assemble(library, officeDay)
+        assertTrue(day.prompts.size <= 3, "the app may not prompt more than three times: ${day.prompts.map { it.title }}")
+        val lightsDown = slot(day, "light.evening-dim")!!.start
+        day.prompts.forEach { prompt ->
+            assertTrue(
+                prompt.start.isBefore(lightsDown) || prompt.protocolId == "light.evening-dim",
+                "${prompt.title} at ${prompt.start} is after lights down"
+            )
+        }
+        assertEquals(3, day.prompts.size, "expected the morning, one current slot and the evening")
+    }
+
+    @Test
+    fun `a morning workout absorbs the movement slot`() {
+        val training = TrainingWindow(LocalTime.of(7, 30), LocalTime.of(8, 15))
+        val day = DayPlanner.assemble(library, officeDay.copy(training = training))
+        assertTrue(slot(day, "move.morning") == null, "movement was scheduled on top of a morning session")
+        assertTrue(slot(day, "train.timing") != null)
+    }
+
+    @Test
+    fun `cold never follows a session within four hours`() {
+        val training = TrainingWindow(LocalTime.of(9, 0), LocalTime.of(10, 0))
+        val day = DayPlanner.assemble(library, officeDay.copy(training = training))
+        val cold = slot(day, "cold.exposure")
+        if (cold != null) {
+            val gap = cold.start.toSecondOfDay() - training.end.toSecondOfDay()
+            assertTrue(gap >= 4 * 3600 || cold.start.isBefore(training.start), "cold sat $gap seconds after training")
+        }
+    }
+
+    @Test
+    fun `a short night keeps the morning and moves the session`() {
+        val training = TrainingWindow(LocalTime.of(7, 30), LocalTime.of(8, 15))
+        val day = DayPlanner.assemble(library, officeDay.copy(training = training, shortNight = true))
+        assertEquals(LocalTime.of(7, 5), slot(day, "light.morning")!!.start, "the morning moved")
+        val moved = slot(day, "train.timing")!!
+        assertTrue(moved.start.isAfter(LocalTime.of(11, 0)), "the session stayed at ${moved.start}")
+    }
+
+    @Test
+    fun `late training is not put inside three hours of bed`() {
+        val training = TrainingWindow(LocalTime.of(21, 30), LocalTime.of(22, 30))
+        val day = DayPlanner.assemble(library, officeDay.copy(training = training, lateTraining = true))
+        val placed = slot(day, "train.timing")!!
+        assertTrue(
+            placed.start.isBefore(LocalTime.of(20, 0)),
+            "a hard session landed at ${placed.start} with a 23:00 bed"
+        )
+    }
+
+    @Test
+    fun `three missed anchors collapse the day without mentioning them`() {
+        val day = DayPlanner.assemble(library, officeDay.copy(missedAnchors = 3))
+        assertTrue(day.minimal)
+        assertEquals(
+            listOf("light.morning", "caffeine.cutoff", "light.evening-dim"),
+            day.slots.map { it.protocolId }
+        )
+        assertTrue(!day.sentence.contains("miss"), "the sentence mentions the misses: ${day.sentence}")
+    }
+
+    @Test
+    fun `a done slot is marked done and the day moves on`() {
+        val day = DayPlanner.assemble(library, officeDay.copy(done = setOf("light.morning")))
+        assertTrue(slot(day, "light.morning")!!.done)
+        assertTrue(day.current?.protocolId != "light.morning")
+    }
+
+    @Test
+    fun `nothing the library calls reference-only ever reaches the day`() {
+        val day = DayPlanner.assemble(library, officeDay)
+        val referenceOnly = library.protocols.filter { it.isReferenceOnly }.map { it.id }.toSet()
+        day.slots.forEach { slot ->
+            assertTrue(slot.protocolId !in referenceOnly, "${slot.protocolId} is reference-only and was scheduled")
+        }
+    }
+
+    @Test
+    fun `the fourteen-morning count is words, never a percentage`() {
+        val words = DayPlanner.morningsInWords(11)
+        assertEquals("eleven of the last 14 mornings had the morning anchor", words)
+        assertTrue(!words.contains("%"))
+    }
+}

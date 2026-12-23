@@ -39,18 +39,36 @@ class ProtocolTest {
         val split = library.protocols.filter { it.claimTiers.isNotEmpty() }
         assertTrue(split.isNotEmpty(), "no protocol kept its weaker claim separate")
         split.forEach { protocol ->
+            val parent = library.evidenceScale.indexOf(protocol.evidence.tier)
             protocol.claimTiers.forEach { tier ->
                 assertTrue(tier.claim.isNotBlank())
-                assertTrue(tier.tier in library.evidenceScale, "${protocol.id}: ${tier.tier} is off the scale")
+                val index = library.evidenceScale.indexOf(tier.tier)
+                assertTrue(index >= 0, "${protocol.id}: ${tier.tier} is off the scale")
+                // The scale runs strongest first, so a sub-claim may never sit above its parent.
+                assertTrue(
+                    index >= parent,
+                    "${protocol.id}: sub-claim tier ${tier.tier} is stronger than its parent ${protocol.evidence.tier}"
+                )
+                assertTrue(
+                    !tier.claim.equals(protocol.hisClaim, ignoreCase = true),
+                    "${protocol.id}: the sub-claim repeats the whole claim"
+                )
             }
         }
     }
 
     @Test
     fun `the app's own numbers are marked as the app's`() {
-        val deviating = library.protocols.filter { it.deviationFromSource != null }
-        assertTrue(deviating.isNotEmpty(), "nothing records where the app departed from the source")
-        deviating.forEach { assertTrue(it.deviationFromSource!!.isNotBlank()) }
+        // The three the design names: the wind-down temperature and timing, the
+        // bedtime-derived caffeine cut-off, and the missed-morning-light rule.
+        val expected = setOf("sleep.winddown", "caffeine.cutoff", "light.morning")
+        val deviating = library.protocols.filter { it.deviationFromSource != null }.map { it.id }.toSet()
+        expected.forEach { id ->
+            assertTrue(id in deviating, "$id shows the app's number without saying so")
+        }
+        library.protocols.filter { it.deviationFromSource != null }.forEach {
+            assertTrue(it.deviationFromSource!!.isNotBlank(), "${it.id} has an empty deviation note")
+        }
     }
 
     @Test
@@ -71,6 +89,73 @@ class ProtocolTest {
             val practice = protocol.practice
             assertTrue(practice != null && practice.anchor != null, "${protocol.id} has no anchor")
             assertTrue(practice!!.windowMin != null, "${protocol.id} has no window")
+        }
+    }
+
+    @Test
+    fun `a disclosure is tied to the paper it belongs to`() {
+        val withDisclosure = library.protocols.filter { it.evidence.disclosures.isNotEmpty() }
+        assertTrue(withDisclosure.isNotEmpty(), "no protocol carries a disclosure")
+        withDisclosure.forEach { protocol ->
+            protocol.evidence.disclosures.forEach { disclosure ->
+                assertTrue(disclosure.text.isNotBlank(), "${protocol.id}: a disclosure with no text")
+                val paper = protocol.evidence.paper(disclosure.paperId)
+                assertTrue(paper != null, "${protocol.id}: disclosure points at ${disclosure.paperId}, which is not in its papers")
+                assertTrue(paper!!.citation.isNotBlank(), "${protocol.id}: a paper with no citation")
+                assertTrue(paper.url != null || paper.doi != null, "${protocol.id}: ${paper.id} has neither url nor doi")
+            }
+        }
+    }
+
+    @Test
+    fun `a paper that requires a disclosure has one`() {
+        library.protocols.forEach { protocol ->
+            protocol.evidence.papers.filter { it.requiresDisclosure.isNotEmpty() }.forEach { paper ->
+                assertTrue(
+                    protocol.evidence.disclosuresFor(paper.id).isNotEmpty(),
+                    "${protocol.id}: ${paper.id} requires a disclosure and has none"
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `every protocol says what happens when it is missed`() {
+        library.protocols.forEach { protocol ->
+            val missed = protocol.ifMissed
+            assertTrue(missed != null, "${protocol.id} has no if_missed")
+            assertTrue(missed!!.action.isNotBlank())
+            if (protocol.isReferenceOnly || missed.action == "none") {
+                assertEquals("none", missed.action, "${protocol.id} should not be missable")
+            } else {
+                assertTrue(missed.message.isNotBlank(), "${protocol.id} has no missed message")
+            }
+        }
+    }
+
+    @Test
+    fun `an unknown key is a load error, not something to ignore`() {
+        assertTrue(library.valid, "the shipped library reports errors: ${library.errors.take(3)}")
+        // The version is stamped so a stale asset is visible rather than assumed.
+        assertTrue(library.version.startsWith("2026."), "no library version: ${library.version}")
+        assertTrue(library.schemaVersion.startsWith("2."), "unexpected schema: ${library.schemaVersion}")
+        val broken = File("../protocols/protocols.json").readText()
+            .replaceFirst("\"his_claim\"", "\"a_key_the_schema_does_not_know\": 1, \"his_claim\"")
+        val parsed = Protocols.parse(broken)
+        assertTrue(!parsed.valid, "an unknown key parsed without complaint")
+        assertTrue(parsed.errors.any { it.contains("a_key_the_schema_does_not_know") })
+    }
+
+    @Test
+    fun `a missed protocol has three outcomes, not two`() {
+        val outcomes = library.protocols.mapNotNull { it.ifMissed?.outcome }.toSet()
+        assertTrue(MissedOutcome.Guidance in outcomes, "no protocol uses guidance_only")
+        assertTrue(MissedOutcome.Substitute in outcomes, "no protocol offers a substitute")
+        library.protocols.filter { it.ifMissed?.action == "guidance_only" }.forEach { protocol ->
+            assertTrue(protocol.ifMissed!!.message.isNotBlank(), "${protocol.id}: guidance with no line")
+        }
+        library.protocols.filter { it.ifMissed?.action == "none" }.forEach { protocol ->
+            assertTrue(protocol.ifMissed!!.message.isBlank(), "${protocol.id}: nothing to say, but it says something")
         }
     }
 

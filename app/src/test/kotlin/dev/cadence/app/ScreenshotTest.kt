@@ -230,9 +230,79 @@ class ScreenshotTest {
                     sessionsDone = 3
                 ),
                 program = program,
+                mornings = 11,
                 onBack = {}
             )
         }
+    }
+
+    @Test
+    fun dayScreen() {
+        val protocols = dev.cadence.core.Protocols.parse(File("../protocols/protocols.json").readText())
+        val day = dev.cadence.core.DayPlanner.assemble(
+            protocols,
+            dev.cadence.core.DayInputs(
+                wake = java.time.LocalTime.of(7, 0),
+                bed = java.time.LocalTime.of(23, 0),
+                now = java.time.LocalTime.of(9, 0),
+                done = setOf("light.morning"),
+                yesterdayHard = true,
+                training = dev.cadence.core.TrainingWindow(java.time.LocalTime.of(18, 0), java.time.LocalTime.of(18, 45))
+            )
+        )
+        render("11-day") {
+            DayScreen(
+                day = day,
+                date = today,
+                training = null,
+                version = protocols.version,
+                onDone = {},
+                onUndo = {},
+                onOpenProtocol = {},
+                onStartTraining = {},
+                onPlans = {},
+                onProgress = {},
+                onLibrary = {},
+                onSetup = {}
+            )
+        }
+    }
+
+    @Test
+    fun minimalDay() {
+        val protocols = dev.cadence.core.Protocols.parse(File("../protocols/protocols.json").readText())
+        val day = dev.cadence.core.DayPlanner.assemble(
+            protocols,
+            dev.cadence.core.DayInputs(
+                wake = java.time.LocalTime.of(7, 0),
+                bed = java.time.LocalTime.of(23, 0),
+                now = java.time.LocalTime.of(14, 0),
+                missedAnchors = 3
+            )
+        )
+        render("13-minimal") {
+            DayScreen(
+                day = day,
+                date = today,
+                training = null,
+                version = protocols.version,
+                onDone = {},
+                onUndo = {},
+                onOpenProtocol = {},
+                onStartTraining = {},
+                onPlans = {},
+                onProgress = {},
+                onLibrary = {},
+                onSetup = {}
+            )
+        }
+    }
+
+    @Test
+    fun protocolSheet() {
+        val protocols = dev.cadence.core.Protocols.parse(File("../protocols/protocols.json").readText())
+        val protocol = protocols.byId("light.morning") ?: protocols.protocols.first()
+        render("12-protocol") { ProtocolSheet(protocol, protocols.version, onClose = {}) }
     }
 
     @Test

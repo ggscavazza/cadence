@@ -126,7 +126,8 @@ private fun ProgramRow(program: Program, onClick: () -> Unit) {
                     program.description,
                     color = Ink.muted,
                     fontSize = 12.sp,
-                    maxLines = 2
+                    maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                 )
             }
         }
@@ -182,11 +183,11 @@ fun ProgramDetailScreen(
         Spacer(Modifier.height(18.dp))
         SectionLabel("Weeks")
         Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            (1..program.weekCount).forEach { number ->
-                Choice("W$number", number == week) { week = number }
-            }
-        }
+        WrappingChoices(
+            labels = (1..program.weekCount).map { "W$it" },
+            selected = { it == "W$week" },
+            onClick = { label -> label.removePrefix("W").toIntOrNull()?.let { week = it } }
+        )
 
         Spacer(Modifier.height(14.dp))
         val programWeek = program.week(week)

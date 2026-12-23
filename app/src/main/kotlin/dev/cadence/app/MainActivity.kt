@@ -75,6 +75,7 @@ sealed interface Screen {
     data class ProgramDetail(val id: String) : Screen
     data class PlanEditor(val planId: String) : Screen
     data class ExerciseDetail(val slug: String) : Screen
+    data class ProtocolDetail(val id: String) : Screen
 }
 
 private enum class Tab(val label: String) { Today("Today"), Plans("Plans"), Progress("Progress") }
@@ -90,6 +91,15 @@ private fun CadenceApp() {
 
     // Parsing 900 records and merging the built-ins is not first-frame work: it runs
     // off the main thread and the screens render their loading state until it lands.
+    val protocols by produceState<dev.cadence.core.ProtocolLibrary?>(null, Unit) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                dev.cadence.core.Protocols.parse(
+                    context.assets.open("protocols.json").bufferedReader().use { it.readText() }
+                )
+            }.getOrNull()
+        }
+    }
     val records by produceState(emptyList<Exercise>(), Unit) {
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Library.load(context) }
     }
@@ -103,6 +113,29 @@ private fun CadenceApp() {
         if (records.isEmpty()) null else Schedule.today(training, Programs.all, records, profile, today)
     }
     val loggedToday: LoggedSession? = sessions.firstOrNull { it.day == today }
+
+    // The day is assembled from the two anchors and what the training engine planned.
+    val day = remember(protocols, training, profile, version, today) {
+        val library = protocols ?: return@remember null
+        if (!library.valid) return@remember null
+        val trainingWindow = session?.takeIf { !it.isEmpty }?.let {
+            dev.cadence.core.TrainingWindow(
+                start = java.time.LocalTime.of(18, 0),
+                end = java.time.LocalTime.of(18, 0).plusMinutes(it.minutes.toLong()),
+                hard = it.source == dev.cadence.core.SessionSource.Program
+            )
+        }
+        dev.cadence.core.DayPlanner.assemble(
+            library,
+            dev.cadence.core.DayInputs(
+                wake = java.time.LocalTime.of(store.wakeHour, store.wakeMinute),
+                bed = java.time.LocalTime.of(store.bedHour, store.bedMinute),
+                training = trainingWindow,
+                done = store.doneOn(today.toString()),
+                now = java.time.LocalTime.now()
+            )
+        )
+    }
 
     val notificationPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -143,7 +176,31 @@ private fun CadenceApp() {
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f)) {
             when (val place = screen) {
-                Screen.Today -> TodayScreen(
+                Screen.Today -> if (day != null) DayScreen(
+                    day = day,
+                    date = today,
+                    training = session?.takeIf { !it.isEmpty },
+                    version = protocols?.version ?: "",
+                    onDone = { id ->
+                        store.setDone(today.toString(), id, true)
+                        version += 1
+                    },
+                    onUndo = { id ->
+                        store.setDone(today.toString(), id, false)
+                        version += 1
+                    },
+                    onOpenProtocol = { id -> screen = Screen.ProtocolDetail(id) },
+                    onStartTraining = {
+                        session?.let {
+                            askForNotifications()
+                            running = SessionRun(it)
+                        }
+                    },
+                    onPlans = { screen = Screen.Plans },
+                    onProgress = { screen = Screen.Progress },
+                    onLibrary = { screen = Screen.Library },
+                    onSetup = { screen = Screen.Setup }
+                ) else TodayScreen(
                     session = session,
                     loggedToday = loggedToday,
                     profile = profile,
@@ -187,6 +244,7 @@ private fun CadenceApp() {
                     today = today,
                     active = training.active,
                     program = activeProgram,
+                    mornings = store.morningsWithLight(today),
                     onBack = { screen = Screen.Today }
                 )
 
@@ -195,6 +253,21 @@ private fun CadenceApp() {
                     profile = profile,
                     onOpen = { slug -> screen = Screen.ExerciseDetail(slug) }
                 )
+
+                is Screen.ProtocolDetail -> {
+                    val protocol = protocols?.byId(place.id)
+                    if (protocol != null) {
+                        ProtocolSheet(protocol, protocols?.version ?: "", onClose = { screen = Screen.Today })
+                    } else {
+                        TodayScreen(
+                            session = session, loggedToday = loggedToday, profile = profile,
+                            activeProgram = activeProgram, active = training.active,
+                            librarySize = records.size, needsWeight = !store.hasWeight,
+                            onSetWeight = {}, onStart = {}, onSetup = { screen = Screen.Setup },
+                            onPlans = { screen = Screen.Plans }, onLibrary = { screen = Screen.Library }
+                        )
+                    }
+                }
 
                 is Screen.ExerciseDetail -> ExerciseDetailScreen(
                     exercise = index.bySlug(place.slug),
@@ -256,7 +329,7 @@ private fun CadenceApp() {
                 Screen.Today -> Tab.Today
                 Screen.Plans, is Screen.ProgramDetail, is Screen.PlanEditor -> Tab.Plans
                 Screen.Progress -> Tab.Progress
-                Screen.Library, is Screen.ExerciseDetail -> Tab.Today
+                Screen.Library, is Screen.ExerciseDetail, is Screen.ProtocolDetail -> Tab.Today
                 Screen.Setup -> Tab.Today
             },
             onSelect = { tab ->

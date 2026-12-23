@@ -41,6 +41,7 @@ fun ProgressScreen(
     today: LocalDate,
     active: ActiveProgram?,
     program: Program?,
+    mornings: Int,
     onBack: () -> Unit
 ) {
     val weekly = Balance.weekly(sessions, today)
@@ -68,27 +69,20 @@ fun ProgressScreen(
             Figure("${Progress.totalMinutes(sessions)}", "minutes")
         }
 
-        if (adherence != null) {
-            Spacer(Modifier.height(12.dp))
-            Card {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(program?.name ?: "Program", color = Ink.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                        Text(
-                            "${adherence.done} of ${adherence.planned} planned sessions",
-                            color = Ink.muted,
-                            fontSize = 12.sp
-                        )
-                    }
-                    Text(
-                        "${adherence.percent}%",
-                        color = if (adherence.isOnTrack) Ink.accent else Ink.warn,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-                Spacer(Modifier.height(8.dp))
-                Bar(adherence.percent / 100f, if (adherence.isOnTrack) Ink.accent else Ink.warn)
+        Spacer(Modifier.height(12.dp))
+        Card {
+            Text(
+                text = dev.cadence.core.DayPlanner.morningsInWords(mornings),
+                color = Ink.text,
+                fontSize = 15.sp
+            )
+            if (adherence != null) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "${adherence.done} of ${adherence.planned} planned sessions done in ${program?.name ?: "the program"}",
+                    color = Ink.muted,
+                    fontSize = 12.sp
+                )
             }
         }
 
