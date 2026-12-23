@@ -63,9 +63,9 @@ fun ProgressScreen(
         ScreenHeader("Progress", action = "Today", onAction = onBack)
 
         Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-            Figure("$inWeek", "sessions this week")
-            Figure("${sessions.size}", "sessions all time")
-            Figure("${Progress.totalMinutes(sessions)}", "work minutes")
+            Figure("$inWeek", "this week")
+            Figure("${sessions.size}", "all time")
+            Figure("${Progress.totalMinutes(sessions)}", "minutes")
         }
 
         if (adherence != null) {

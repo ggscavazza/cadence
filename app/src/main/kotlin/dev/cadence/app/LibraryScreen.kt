@@ -74,6 +74,7 @@ fun LibraryScreen(
             onClick = { onlyMyKit = it == "My kit" }
         )
         Spacer(Modifier.height(8.dp))
+        SectionLabel("kind")
         WrappingChoices(
             labels = Category.entries.map { it.label },
             selected = { label -> category?.label == label },
@@ -83,8 +84,9 @@ fun LibraryScreen(
             }
         )
         Spacer(Modifier.height(8.dp))
+        SectionLabel("movement")
         WrappingChoices(
-            labels = listOf(Pattern.Push, Pattern.Pull, Pattern.Squat, Pattern.Hinge, Pattern.Core, Pattern.Cardio)
+            labels = listOf(Pattern.Push, Pattern.Pull, Pattern.Squat, Pattern.Hinge, Pattern.Core)
                 .map { it.name },
             selected = { name -> pattern?.name == name },
             onClick = { name ->

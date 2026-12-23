@@ -1,0 +1,28 @@
+{
+  "note": "Protocol ids are permanent keys. Renaming or removing one is a migration, not an edit.",
+  "ids": [
+    "light.morning",
+    "light.afternoon",
+    "light.evening-dim",
+    "sleep.consistency",
+    "sleep.environment",
+    "sleep.winddown",
+    "rest.nsdr",
+    "caffeine.delay",
+    "caffeine.cutoff",
+    "sleep.alcohol",
+    "food.window",
+    "food.post-meal-walk",
+    "move.morning",
+    "cold.exposure",
+    "train.timing",
+    "focus.block",
+    "focus.noise",
+    "focus.visual",
+    "breath.sigh",
+    "breath.cyclic-sighing",
+    "breath.box",
+    "stress.panoramic",
+    "supplements.sleep"
+  ]
+}

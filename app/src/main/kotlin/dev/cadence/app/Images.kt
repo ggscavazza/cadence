@@ -117,7 +117,7 @@ fun MovementFrames(
             val credit = exercise.artCredit
             Text(
                 text = when {
-                    credit != null -> "$credit · drawing, not a photo of this exact set"
+                    credit != null -> "$credit · drawing, not a photo of this exact exercise"
                     exercise.images.isEmpty() -> "no art for this exercise"
                     else -> "Cadence pictogram · the same figure stands in for similar movements"
                 },
