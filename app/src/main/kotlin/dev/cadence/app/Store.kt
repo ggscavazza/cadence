@@ -72,6 +72,19 @@ class Store(context: Context) {
         prefs.edit().remove("lat").remove("lon").apply()
     }
 
+    /**
+     * The slots the app put in front of him today. A miss only counts when the app
+     * actually asked, so a day he never opened can never collapse to the short version.
+     */
+    fun markShown(date: String, id: String) {
+        val key = "shown:$date"
+        val seen = prefs.getStringSet(key, emptySet())?.toMutableSet() ?: mutableSetOf()
+        if (seen.add(id)) prefs.edit().putStringSet(key, seen).apply()
+    }
+
+    fun shownOn(date: String): Set<String> =
+        prefs.getStringSet("shown:$date", emptySet())?.toSet() ?: emptySet()
+
     // ---------------------------------------------------------------- the day
 
     var wakeHour: Int

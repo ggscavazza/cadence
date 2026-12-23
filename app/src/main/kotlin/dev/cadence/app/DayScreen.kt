@@ -61,7 +61,9 @@ fun DayScreen(
     onPlans: () -> Unit,
     onProgress: () -> Unit,
     onLibrary: () -> Unit,
-    onSetup: () -> Unit
+    onSetup: () -> Unit,
+    /** Where the clock is now, so the open card can say "now" only when it is now. */
+    now: java.time.LocalTime = java.time.LocalTime.NOON
 ) {
     val current = day.current
     Column(
@@ -109,7 +111,7 @@ fun DayScreen(
         day.slots.forEach { slot ->
             when {
                 slot.done -> DoneLine(slot) { onUndo(slot.protocolId) }
-                slot == current -> OpenSlot(slot, training, onDone, onStartTraining, onOpenProtocol)
+                slot == current -> OpenSlot(slot, now, training, onDone, onStartTraining, onOpenProtocol)
                 else -> ClosedSlot(slot)
             }
             Spacer(Modifier.height(8.dp))
@@ -181,6 +183,7 @@ private fun ClosedSlot(slot: DaySlot) {
 @Composable
 private fun OpenSlot(
     slot: DaySlot,
+    now: java.time.LocalTime,
     training: Session?,
     onDone: (String) -> Unit,
     onStartTraining: () -> Unit,
@@ -190,7 +193,12 @@ private fun OpenSlot(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(time(slot), color = Ink.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.weight(1f))
-            Text("now", color = Ink.muted, fontSize = 11.sp)
+            // "now" only while the window is open; otherwise the card is what comes next.
+            Text(
+                text = if (!now.isBefore(slot.start) && !now.isAfter(slot.end)) "now" else "next",
+                color = Ink.muted,
+                fontSize = 11.sp
+            )
         }
         Spacer(Modifier.height(6.dp))
         // The title opens what he actually says; the button is what you did.

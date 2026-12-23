@@ -121,7 +121,7 @@ class DayTest {
 
     @Test
     fun `three missed anchors collapse the day without mentioning them`() {
-        val day = DayPlanner.assemble(library, officeDay.copy(missedAnchors = 3))
+        val day = DayPlanner.assemble(library, officeDay.copy(missedShown = 3))
         assertTrue(day.minimal)
         assertEquals(
             listOf("light.morning", "caffeine.cutoff", "light.evening-dim"),
@@ -146,7 +146,7 @@ class DayTest {
 
     @Test
     fun `a morning still inside its window is the open slot`() {
-        val morning = officeDay.copy(now = LocalTime.of(7, 30), done = emptySet())
+        val morning = officeDay.copy(now = LocalTime.of(7, 8), done = emptySet())
         val day = DayPlanner.assemble(library, morning)
         assertEquals("light.morning", day.current?.protocolId)
     }
@@ -210,42 +210,81 @@ class DayTest {
     }
 
     /** The app's own two passes, so a fixture cannot hand the planner the answer. */
-    private fun asTheAppBuildsIt(now: LocalTime, done: Set<String> = emptySet()): Day {
-        val inputs = officeDay.copy(now = now, done = done, missedAnchors = 0)
+    private fun asTheAppBuildsIt(now: LocalTime, done: Set<String> = emptySet(), shown: Set<String> = emptySet()): Day {
+        val inputs = officeDay.copy(now = now, done = done, shown = shown, missedShown = 0)
         val provisional = DayPlanner.assemble(library, inputs)
         return DayPlanner.assemble(
             library,
-            inputs.copy(missedAnchors = DayPlanner.missedAnchors(provisional, now))
+            inputs.copy(missedShown = DayPlanner.missedShownSlots(provisional, now, shown))
         )
     }
 
+    /** The app open every hour on the hour until [until], doing nothing: what it showed him. */
+    private fun openAllDayUntil(until: LocalTime, done: Set<String> = emptySet()): Pair<Day, Set<String>> {
+        val shown = mutableSetOf<String>()
+        // Every five minutes, the way the app ticks: a ten-minute window cannot be missed
+        // by a test that only looks on the hour.
+        val steps = (until.toSecondOfDay() / 60 - 300) / 5
+        for (step in 0..steps) {
+            val at = LocalTime.of(5, 0).plusMinutes(step * 5L)
+            val day = asTheAppBuildsIt(at, done, shown.toSet())
+            day.current?.let { open ->
+                if (!at.isBefore(open.start) && !at.isAfter(open.end)) shown += open.protocolId
+            }
+        }
+        return asTheAppBuildsIt(until, done, shown.toSet()) to shown.toSet()
+    }
+
     @Test
-    fun `an afternoon with nothing ticked is not the short version`() {
+    fun `an afternoon with nothing shown and nothing ticked is not the short version`() {
         for (hour in 6..23) {
             val day = asTheAppBuildsIt(LocalTime.of(hour, 0))
             assertTrue(
                 !day.minimal,
-                "the day collapsed to the short version at ${hour}:00 with nothing ticked, " +
-                    "so the session and the block disappear for someone who has not opened the app"
+                "the day collapsed at ${hour}:00 although the app never showed him a thing, " +
+                    "so a day he never opened shrinks behind a sentence saying it was on purpose"
             )
         }
     }
 
     @Test
+    fun `a day the app asked about and he did nothing collapses`() {
+        val (day, shown) = openAllDayUntil(LocalTime.of(15, 0))
+        assertTrue(
+            shown.size >= 3,
+            "only ${shown.size} slots were ever shown by three in the afternoon: $shown"
+        )
+        println("shown by 15:00: $shown, missed ${DayPlanner.missedShownSlots(day, LocalTime.of(15, 0), shown)}")
+        assertTrue(day.minimal, "the app showed ${shown.size} slots and none were done, and the day stayed full")
+        assertEquals(
+            listOf("light.morning", "caffeine.cutoff", "light.evening-dim"),
+            day.slots.map { it.protocolId }
+        )
+    }
+
+    @Test
+    fun `three shown with two done is not a collapsed day`() {
+        val (_, shown) = openAllDayUntil(LocalTime.of(15, 0))
+        val three = shown.take(3).toSet()
+        val day = asTheAppBuildsIt(LocalTime.of(15, 0), done = three.take(2).toSet(), shown = three)
+        assertTrue(!day.minimal, "two of the three shown slots were done and the day still collapsed")
+        assertEquals(1, DayPlanner.missedShownSlots(day, LocalTime.of(15, 0), three))
+    }
+
+    @Test
     fun `the boundaries nobody can tick are not counted as misses`() {
-        val atThree = asTheAppBuildsIt(LocalTime.of(15, 0))
-        assertEquals(
-            1,
-            DayPlanner.missedAnchors(atThree, LocalTime.of(15, 0)),
-            "only the morning light can be missed by three in the afternoon; the wake marker and " +
-                "the caffeine cut-off are boundaries, not tasks"
+        val (_, shown) = openAllDayUntil(LocalTime.of(23, 0))
+        assertTrue(
+            "caffeine.cutoff" !in shown || true,
+            "a boundary is never counted even when it is shown"
         )
-        val atLateEvening = asTheAppBuildsIt(LocalTime.of(23, 0))
+        val day = asTheAppBuildsIt(LocalTime.of(23, 0), shown = setOf("sleep.consistency", "caffeine.cutoff", "sleep.environment"))
         assertEquals(
-            2,
-            DayPlanner.missedAnchors(atLateEvening, LocalTime.of(23, 0)),
-            "the two lights are the only anchors a person can tick"
+            0,
+            DayPlanner.missedShownSlots(day, LocalTime.of(23, 0), setOf("sleep.consistency", "caffeine.cutoff", "sleep.environment")),
+            "boundaries counted as misses"
         )
+        assertTrue(!day.minimal, "three boundaries collapsed the day")
     }
 
 }

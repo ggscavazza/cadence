@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.location.LocationManager
 import android.os.Bundle
+import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.delay
 import java.time.LocalDateTime
 import androidx.activity.ComponentActivity
@@ -152,7 +153,8 @@ private fun CadenceApp() {
     }
     val trainingStart = java.time.LocalTime.of(store.trainingHour, store.trainingMinute)
     val minute = nowTime.withSecond(0).withNano(0)
-    val day = remember(protocols, training, profile, version, today, minute, shortNight, hotDay, yesterdayHard, sessions, fix) {
+    val shown = remember(today, version) { store.shownOn(today.toString()) }
+    val day = remember(protocols, training, profile, version, today, minute, shortNight, hotDay, yesterdayHard, sessions, fix, shown) {
         val library = protocols ?: return@remember null
         if (!library.valid) return@remember null
         val trainingWindow = session?.takeIf { !it.isEmpty }?.let {
@@ -174,16 +176,34 @@ private fun CadenceApp() {
                 yesterdayHard = yesterdayHard,
                 training = trainingWindow,
                 done = store.doneOn(today.toString()),
-                missedAnchors = missed,
+                missedShown = missed,
+                shown = shown,
                 now = minute
             )
         )
-        // Two passes: the first says how many anchors that can actually be missed are
-        // already behind him, the second builds the day that follows from it. The count
-        // lives in the planner so the screen cannot drift from what the tests prove.
+        // Two passes: the first says how many of the slots he was shown are already
+        // behind him, the second builds the day that follows from it. The count lives in
+        // the planner so the screen cannot drift from what the tests prove.
         val provisional = assemble(0)
-        assemble(dev.cadence.core.DayPlanner.missedAnchors(provisional, minute))
+        assemble(dev.cadence.core.DayPlanner.missedShownSlots(provisional, minute, shown))
     }
+
+    // What the app actually put in front of him, recorded so a miss means "asked and not
+    // done". Only recorded while the slot's own window is open.
+    LaunchedEffect(minute, day?.current?.protocolId) {
+        val open = day?.current ?: return@LaunchedEffect
+        if (!minute.isBefore(open.start) && !minute.isAfter(open.end)) {
+            store.markShown(today.toString(), open.protocolId)
+        }
+    }
+
+    // A minute tick must not rebuild thirteen rows. The day is reassembled on the minute
+    // because it is pure and cheap, but the tree only sees a new day when the open slot
+    // or the shape of the day actually changes.
+    val dayKey = day?.let { "${it.current?.protocolId}|${it.minimal}|" + it.prompts.joinToString(",") { p -> p.protocolId } }
+    var shownDay by remember { mutableStateOf(day) }
+    LaunchedEffect(dayKey) { if (day != null) shownDay = day }
+    val screenDay = shownDay ?: day
 
     val notificationPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -224,8 +244,8 @@ private fun CadenceApp() {
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f)) {
             when (val place = screen) {
-                Screen.Today -> if (day != null) DayScreen(
-                    day = day,
+                Screen.Today -> if (screenDay != null) DayScreen(
+                    day = screenDay,
                     date = today,
                     training = session?.takeIf { !it.isEmpty },
                     version = protocols?.version ?: "",
@@ -257,6 +277,7 @@ private fun CadenceApp() {
                     onPlans = { screen = Screen.Plans },
                     onProgress = { screen = Screen.Progress },
                     onLibrary = { screen = Screen.Library },
+                    now = minute,
                     onSetup = { screen = Screen.Setup }
                 ) else TodayScreen(
                     session = session,

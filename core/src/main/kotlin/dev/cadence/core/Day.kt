@@ -28,8 +28,13 @@ data class DayInputs(
     val training: TrainingWindow? = null,
     /** Protocols he has already marked done today. */
     val done: Set<String> = emptySet(),
-    /** Anchors missed earlier today, which decides the minimal day. */
-    val missedAnchors: Int = 0,
+    /**
+     * Slots the app put in front of him today and whose window has closed, which is what
+     * decides the minimal day. A slot he was never shown was never missed.
+     */
+    val missedShown: Int = 0,
+    /** Slots the app actually displayed as open while their window was open. */
+    val shown: Set<String> = emptySet(),
     /** Where the day is now, for deciding which slot is current. */
     val now: LocalTime = LocalTime.NOON
 )
@@ -61,10 +66,25 @@ data class Day(
     /** One sentence naming what today is for. */
     val sentence: String,
     /** True when the day collapsed to the three things that still move sleep. */
-    val minimal: Boolean
+    val minimal: Boolean,
+    /** Where the clock was when this day was assembled. */
+    val now: LocalTime = LocalTime.NOON
 ) {
     val prompts: List<DaySlot> get() = slots.filter { it.prompted }
-    val current: DaySlot? get() = slots.filter { !it.done && it.prompted }.minByOrNull { it.start }
+
+    /**
+     * The one open card. It is the prompted slot whose window contains the clock, and
+     * otherwise the next prompted slot ahead. A slot whose window closed an hour ago is
+     * not the thing to do now, so it never holds the card.
+     */
+    val current: DaySlot?
+        get() {
+            val open = slots.filter { !it.done && it.prompted }
+            return open.firstOrNull { !now.isBefore(it.start) && !now.isAfter(it.end) }
+                ?: open.firstOrNull { it.start.isAfter(now) }
+                ?: open.lastOrNull()
+        }
+
     val upcoming: List<DaySlot> get() = slots.filter { !it.done }
 }
 
@@ -93,19 +113,20 @@ object DayPlanner {
     private val boundaries = setOf("sleep.consistency", "caffeine.cutoff", "sleep.environment", "food.window")
 
     /**
-     * Anchors that were missed: anchors a person can actually tick, whose window has
-     * closed before [now], and which are still unticked. The screen and the tests both
-     * read this, so neither can hold a different idea of how far behind the day is.
+     * Slots missed today: everything the app actually showed him while its window was
+     * open, still unticked, with the window now closed. Boundaries are excluded because
+     * nobody can do a cut-off. The screen and the tests both read this, so neither can
+     * hold a different idea of how far behind the day is.
      */
-    fun missedAnchors(day: Day, now: LocalTime): Int = day.slots.count { slot ->
-        slot.role == SlotRole.Anchor &&
-            slot.protocolId !in boundaries &&
+    fun missedShownSlots(day: Day, now: LocalTime, shown: Set<String>): Int = day.slots.count { slot ->
+        slot.protocolId !in boundaries &&
+            slot.protocolId in shown &&
             !slot.done &&
             !now.isBefore(slot.end)
     }
 
     fun assemble(library: ProtocolLibrary, inputs: DayInputs): Day {
-        if (inputs.missedAnchors >= 3) return minimalDay(library, inputs)
+        if (inputs.missedShown >= 3) return minimalDay(library, inputs)
 
         val candidates = mutableListOf<DaySlot>()
         fun add(id: String, start: LocalTime, end: LocalTime, role: SlotRole = SlotRole.Core) {
@@ -227,7 +248,8 @@ object DayPlanner {
             slots = slots.map { if (it == open) it.copy(prompted = true) else it },
             // Three misses are not mentioned: the screen shows only what is still ahead.
             sentence = "Today is the short version: light, the caffeine cut-off, and an early night.",
-            minimal = true
+            minimal = true,
+            now = inputs.now
         )
     }
 
@@ -253,7 +275,7 @@ object DayPlanner {
             evening?.let { if (!it.done) add(it.protocolId) }
         }
         val capped = slots.map { it.copy(prompted = it.protocolId in chosen) }
-        return Day(capped, sentence(inputs), minimal = false)
+        return Day(capped, sentence(inputs), minimal = false, now = inputs.now)
     }
 
     private fun sentence(inputs: DayInputs): String {
