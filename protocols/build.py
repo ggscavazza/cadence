@@ -115,11 +115,11 @@ def main():
             current = f.read()
         if current != text:
             print(
-                "FAIL: AT-A-GLANCE.md is out of date with protocols.json "
+                "FAIL: %s is out of date with protocols.json " % os.path.basename(OUT) +
                 "(stale build, or edited by hand). Run `python3 build.py`."
             )
             return 1
-        print("ok: AT-A-GLANCE.md matches protocols.json")
+        print("ok: %s matches protocols.json" % os.path.basename(OUT))
         return 0
 
     with open(OUT, "w", encoding="utf-8") as f:

@@ -369,6 +369,42 @@ class ScreenshotTest {
     }
 
     @Test
+    fun everythingTicked() {
+        // The other done state: every prompt the day made was actually ticked.
+        val protocols = dev.cadence.core.Protocols.parse(File("../protocols/protocols.json").readText())
+        val base = dev.cadence.core.DayInputs(
+            wake = java.time.LocalTime.of(7, 0),
+            bed = java.time.LocalTime.of(23, 0),
+            now = java.time.LocalTime.of(9, 0)
+        )
+        // What the day asks at 22:00, then the same day with all of it ticked.
+        val atTen = base.copy(now = java.time.LocalTime.of(22, 0))
+        val asked = dev.cadence.core.DayPlanner.assemble(protocols, atTen).prompts.map { it.protocolId }.toSet()
+        val day = dev.cadence.core.DayPlanner.assemble(protocols, atTen.copy(done = asked))
+        render("15-ticked") {
+            DayScreen(
+                day = day,
+                date = today,
+                now = java.time.LocalTime.of(22, 0),
+                training = null,
+                version = protocols.version,
+                shortNight = false,
+                hotDay = false,
+                onShortNight = {},
+                onHotDay = {},
+                onDone = {},
+                onUndo = {},
+                onOpenProtocol = {},
+                onStartTraining = {},
+                onPlans = {},
+                onProgress = {},
+                onLibrary = {},
+                onSetup = {}
+            )
+        }
+    }
+
+    @Test
     fun protocolSheet() {
         val protocols = dev.cadence.core.Protocols.parse(File("../protocols/protocols.json").readText())
         val protocol = protocols.byId("light.morning") ?: protocols.protocols.first()

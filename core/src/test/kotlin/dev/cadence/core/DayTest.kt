@@ -355,4 +355,87 @@ class DayTest {
         assertTrue(afternoon.current != null, "at 15:00 nothing is open")
     }
 
+    @Test
+    fun `every anchor pair produces a coherent day, with nothing dropped silently`() {
+        val wakes = listOf(5 to 0, 6 to 0, 7 to 0, 8 to 30, 9 to 0, 10 to 0)
+        val beds = listOf(21 to 0, 22 to 0, 22 to 30, 23 to 0, 23 to 30, 0 to 0, 0 to 30)
+        for ((wakeHour, wakeMinute) in wakes) {
+            for ((bedHour, bedMinute) in beds) {
+                val wake = LocalTime.of(wakeHour, wakeMinute)
+                val bed = LocalTime.of(bedHour, bedMinute)
+                val day = DayPlanner.assemble(
+                    library,
+                    officeDay.copy(wake = wake, bed = bed, now = wake.plusHours(3))
+                )
+                val label = "wake $wake bed $bed"
+                val starts = day.slots.map { it.startMinute }
+                assertEquals(starts.distinct().size, starts.size, "$label: two slots share a minute: " +
+                    day.slots.joinToString { "${it.protocolId}@${it.start}" })
+                assertEquals(starts.sorted(), starts, "$label: slots are not in time order")
+                assertEquals(
+                    day.wanted,
+                    day.slots.size + day.unplaced.size,
+                    "$label: ${day.wanted} slots were wanted, ${day.slots.size} placed, " +
+                        "unplaced ${day.unplaced}"
+                )
+                val bedMinute = day.absolute(bed)
+                day.slots.forEach { slot ->
+                    assertTrue(
+                        slot.endMinute <= bedMinute,
+                        "$label: ${slot.protocolId} ends at ${slot.end}, after the $bed bedtime"
+                    )
+                }
+                // Twelve hours or more of day has room for everything the day asks for.
+                if (bedMinute - day.wakeMinute >= 12 * 60) {
+                    assertEquals(emptyList(), day.unplaced, "$label: a full day dropped ${day.unplaced}")
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `a session before a late bedtime does not run past it`() {
+        val day = DayPlanner.assemble(
+            library,
+            officeDay.copy(
+                bed = LocalTime.of(23, 0),
+                lateTraining = true,
+                now = LocalTime.of(9, 0),
+                training = TrainingWindow(LocalTime.of(21, 30), LocalTime.of(22, 30), hard = true)
+            )
+        )
+        val session = day.slots.firstOrNull { it.protocolId == "train.timing" }
+        assertTrue(session != null, "the session is missing: ${day.slots.map { it.protocolId }}")
+        assertTrue(
+            session!!.endMinute <= day.absolute(LocalTime.of(23, 0)),
+            "the session runs to ${session.end}, past the 23:00 bedtime"
+        )
+    }
+
+    @Test
+    fun `a bedtime after midnight keeps the afternoon`() {
+        val day = DayPlanner.assemble(
+            library,
+            officeDay.copy(wake = LocalTime.of(7, 0), bed = LocalTime.of(0, 30), now = LocalTime.of(9, 0))
+        )
+        assertTrue(
+            day.slots.any { it.protocolId == "light.afternoon" },
+            "the afternoon light was dropped on a day that ends after midnight: " +
+                day.slots.joinToString { it.protocolId } + " unplaced ${day.unplaced}"
+        )
+        assertEquals(emptyList(), day.unplaced)
+    }
+
+    @Test
+    fun `a ten-hour day does not stack two markers on one minute`() {
+        val day = DayPlanner.assemble(
+            library,
+            officeDay.copy(wake = LocalTime.of(7, 0), bed = LocalTime.of(17, 0), now = LocalTime.of(9, 0))
+        )
+        val starts = day.slots.map { it.startMinute }
+        assertEquals(starts.distinct().size, starts.size, "two markers on one minute: " +
+            day.slots.joinToString { "${it.protocolId}@${it.start}" })
+        assertEquals(day.wanted, day.slots.size + day.unplaced.size, "a slot vanished without being reported")
+    }
+
 }
