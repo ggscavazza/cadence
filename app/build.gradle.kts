@@ -62,7 +62,16 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // R8 was off, so the shipped APK carried every class, name and unused resource.
+            // It is on now, with resource shrinking, and proguard-rules.pro says what has to
+            // survive: the serializers that read the shipped JSON, and the service the
+            // manifest names.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
             signingConfig = signingConfigs.findByName("release")
         }
     }

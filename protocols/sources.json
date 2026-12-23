@@ -1,6 +1,6 @@
 {
   "note": "Canonical source register, generated from protocols.json by build.py. Variant source_key values resolve here.",
-  "library_version": "2026.12.23.16",
+  "library_version": "2026.12.23.19",
   "sources": [
     {
       "key": "balban-2023",

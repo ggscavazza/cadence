@@ -10,7 +10,11 @@ card, a percentage in it, or a recommendation where a claim belongs.
 import json
 import os
 import re
+import sys
 import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import simulate  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LIB = os.path.join(HERE, "protocols.json")
@@ -80,6 +84,72 @@ class Contract(unittest.TestCase):
         for e in self.lib["excluded"]:
             self.assertTrue(e["reason"].strip(), e["name"])
 
+
+    def test_every_planner_branch_has_a_sentence(self):
+        """A planner branch with no sentence is a day the screen cannot name."""
+        named = set()
+        for state in simulate.STATES:
+            named |= set(state["branches"])
+        for flag in simulate.FLAGS:
+            self.assertIn(flag, named, f"planner branches on {flag} but no state names it")
+        for key in simulate.YESTERDAY_KEYS:
+            self.assertIn(key, named, f"planner reads {key} but no state names it")
+
+    def test_no_sentence_exists_for_a_branch_that_does_not_exist(self):
+        branches = set(simulate.FLAGS) | set(simulate.YESTERDAY_KEYS)
+        for state in simulate.STATES:
+            for b in state["branches"]:
+                self.assertIn(b, branches, f"state {state['key']} names {b}, which is not a planner branch")
+
+    def test_states_are_enumerable_and_ordered(self):
+        keys = [s["key"] for s in simulate.STATES]
+        self.assertEqual(len(keys), len(set(keys)), "duplicate state keys")
+        self.assertEqual(keys[-1], "default", "the default state must be last")
+        self.assertEqual(simulate.state_for(()), "default")
+        sentences = [s["sentence"] for s in simulate.STATES]
+        self.assertEqual(len(sentences), len(set(sentences)), "two states share a sentence")
+        for s in sentences:
+            self.assertLessEqual(len(s), 120, s)
+            self.assertNotIn("%", s)
+
+    def test_state_for_picks_the_first_matching_state(self):
+        self.assertEqual(simulate.state_for(("sick", "heat")), "sick")
+        self.assertEqual(simulate.state_for(("heat",)), "heat")
+        self.assertEqual(simulate.state_for(("short_night",)), "short_night")
+        self.assertEqual(simulate.state_for((), {"hard_training": True}), "hard_training")
+        self.assertEqual(simulate.state_for(("short_night",), {"hard_training": True}), "short_night_and_hard_training")
+
+    def test_unknown_flag_is_refused(self):
+        with self.assertRaises(ValueError):
+            simulate.build_day(simulate.load(), flags=["not_a_flag"])
+
+    def test_every_state_is_reachable_from_its_branches(self):
+        """A state nobody can reach is a sentence nobody sees."""
+        for state in simulate.STATES:
+            if state["key"] == "default":
+                continue
+            flags = [b for b in state["branches"] if b in simulate.FLAGS]
+            yesterday = {b: True for b in state["branches"] if b in simulate.YESTERDAY_KEYS}
+            self.assertEqual(simulate.state_for(flags, yesterday), state["key"])
+
+    def test_every_flag_actually_changes_the_plan(self):
+        """A flag that changes nothing is a flag that should not exist.
+
+        This is the executable half of the rule: a state earns a sentence when
+        the planner branches on it, so each flag's declared effect has to show
+        up as a different day.
+        """
+        base = simulate.build_day(self.lib, flags=[])
+        def signature(plan):
+            return (
+                tuple((s["protocol_id"], s["start"], s["end"]) for s in plan["slots"]),
+                tuple(sorted(plan["notes"])),
+                tuple(sorted(plan["dropped"])),
+            )
+        baseline = signature(base)
+        for flag in list(simulate.FLAGS) + list(simulate.DEBUG_FLAGS):
+            plan = simulate.build_day(self.lib, flags=[flag])
+            self.assertNotEqual(signature(plan), baseline, f"flag {flag} changed nothing")
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -94,10 +94,116 @@ def placements(wake, bed_abs, sunset, lunch, dinner):
 PROMPTS = ("light.morning", "focus.block", "light.evening-dim")
 
 
+# The flags the planner actually branches on, one row each, so the set is
+# enumerable from the code instead of implied by an if-chain. `effect` says what
+# the flag changes in the plan; a flag whose effect is empty is not a flag.
+FLAGS = {
+    "sick": "drops training and cold; keeps light, fluids and sleep",
+    "heat": "moves light and movement before 08:00, drops the afternoon light, moves the post-meal walk indoors",
+    "minimal": "keeps only the minimal-day protocols",
+    "short_night": "holds the wake time, moves training later in the week, adds NSDR in the afternoon",
+    "travelling": "holds light and meals to local time",
+}
+
+# Harness-only switches. They change what the simulator shows, never what the
+# app should show, so they get no sentence and are not states.
+DEBUG_FLAGS = {"all_optional": "show every optional protocol, for the tests"}
+
+# Keys the planner reads from yesterday's summary.
+YESTERDAY_KEYS = {
+    "short_sleep": "last night was under the person's own floor",
+    "hard_training": "yesterday carried a hard session",
+}
+
+# The states, in priority order: the first whose condition holds names the day.
+# Every user-facing flag and yesterday key must appear in some state's branches,
+# and no state may name a branch that is not one of them; test_contract.py holds
+# both directions, so a new planner branch without a sentence fails the build.
+STATES = [
+    {
+        "key": "sick",
+        "branches": ("sick",),
+        "sentence": "Under the weather. Light, fluids, sleep, and no training.",
+        "when": lambda f, y: "sick" in f,
+    },
+    {
+        "key": "short_night_and_hard_training",
+        "branches": ("short_night", "short_sleep", "hard_training"),
+        "sentence": "Yesterday was a hard session and a short night. Today is light, movement and an early night.",
+        "when": lambda f, y: _short(f, y) and y.get("hard_training", False),
+    },
+    {
+        "key": "short_night",
+        "branches": ("short_night", "short_sleep"),
+        "sentence": "Short night. Light early, coffee later, and an early night.",
+        "when": lambda f, y: _short(f, y),
+    },
+    {
+        "key": "hard_training",
+        "branches": ("hard_training",),
+        "sentence": "Hard session yesterday. Today keeps the light and takes the load off.",
+        "when": lambda f, y: y.get("hard_training", False),
+    },
+    {
+        "key": "travelling",
+        "branches": ("travelling",),
+        "sentence": "New time zone. Light and meals on local time.",
+        "when": lambda f, y: "travelling" in f,
+    },
+    {
+        "key": "heat",
+        "branches": ("heat",),
+        "sentence": "Hot day. Outside early, indoors at midday.",
+        "when": lambda f, y: "heat" in f,
+    },
+    {
+        "key": "minimal",
+        "branches": ("minimal",),
+        "sentence": "A collapsed day. Three things still happen: light, the caffeine cut-off, lights down.",
+        "when": lambda f, y: "minimal" in f,
+    },
+    {
+        "key": "default",
+        "branches": (),
+        "sentence": "A normal day. Light, movement, and one block of real work.",
+        "when": lambda f, y: True,
+    },
+]
+
+
+def _short(flags, yesterday):
+    return "short_night" in flags or yesterday.get("short_sleep", False)
+
+
+def state_for(flags=(), yesterday=None):
+    """The state that names today, as a key. The last state is the default."""
+    flags, yesterday = set(flags), yesterday or {}
+    for state in STATES:
+        if state["when"](flags, yesterday):
+            return state["key"]
+    return STATES[-1]["key"]
+
+
+def headline(flags=(), yesterday=None):
+    """The one sentence at the top of the screen, from today's flags and yesterday.
+
+    Generated rather than authored, for the same reason the dose summary is: a
+    hand-written line drifts from the day it describes. Read off STATES rather
+    than an if-chain, so the set of possible sentences is enumerable and the
+    contract test can compare it with the planner's branches.
+    """
+    flags, yesterday = set(flags), yesterday or {}
+    key = state_for(flags, yesterday)
+    return next(s["sentence"] for s in STATES if s["key"] == key)
+
+
 def build_day(lib, wake="07:00", bed="23:00", day=None, flags=(), lunch="13:00", dinner="20:00",
               lat=CHENNAI[0], lon=CHENNAI[1], conditions=()):
     day = day or Date.today()
     flags = set(flags)
+    unknown = flags - set(FLAGS) - set(DEBUG_FLAGS)
+    if unknown:
+        raise ValueError(f"unknown flag(s) {sorted(unknown)}; add them to FLAGS with the change they make, or to DEBUG_FLAGS if they are harness-only")
     conditions = set(conditions)
     by_id = {p["id"]: p for p in lib["protocols"]}
     wake_min = parse_hm(wake)
@@ -181,6 +287,8 @@ def build_day(lib, wake="07:00", bed="23:00", day=None, flags=(), lunch="13:00",
             slot["prompt"] = True
             used += 1
 
+    if "sick" in flags:
+        notes.append("sick: no training, no cold, fluids and an early night; the light and the cut-off still count")
     if "short_night" in flags:
         notes.append("short night: wake time held, training moves later in the week, NSDR in the afternoon")
     if "travelling" in flags:
@@ -189,6 +297,8 @@ def build_day(lib, wake="07:00", bed="23:00", day=None, flags=(), lunch="13:00",
         notes.append("minimal day: only the anchors and the evening dim are shown")
 
     return {
+        "headline": headline(flags, None),
+        "state": state_for(flags, None),
         "date": day.isoformat(),
         "wake": fmt(wake_min),
         "bed": fmt(bed_abs),

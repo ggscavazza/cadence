@@ -16,7 +16,10 @@ Checks, in order:
   3. README.md contains the generated dose sentence verbatim and the right
      protocol count;
   4. CONTRACT.md names only protocol ids that exist;
-  5. AT-A-GLANCE.md is current (it is regenerated and compared).
+  5. AT-A-GLANCE.md is current (it is regenerated and compared);
+  6. COVERAGE.md never marks a topic Covered on the strength of a protocol the
+     library itself will not schedule, and uses only the agreed status words;
+  7. DAY-DESIGN.md names only protocol ids that exist.
 """
 import json
 import os
@@ -69,6 +72,34 @@ def main():
     for found in set(re.findall(r"`([a-z]+\\.[a-z0-9-]+)`", contract)):
         if found not in ids and not found.endswith(".json") and found not in {"focus.meditation"}:
             errors.append(f"CONTRACT.md names {found}, which is not a protocol")
+
+    # 6. Coverage statuses must not claim more than the data allows. A row marked
+    # Covered that leans on a reference-only entry is the coverage-map version of
+    # a plausible-but-wrong claim: the topic looks carried, and the one protocol
+    # carrying it is one the app will never schedule.
+    reference_only = {p["id"] for p in lib["protocols"] if p.get("optionality") == "reference_only"}
+    statuses = {
+        "Covered", "Covered, with limits", "Partial", "Partial, by design",
+        "Excluded", "Excluded by policy", "Out of scope",
+    }
+    for line in coverage.splitlines():
+        if not line.startswith("| ") or line.startswith("| ---") or line.startswith("| Topic"):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) < 3:
+            continue
+        topic, status, detail = cells[0], cells[1], cells[2]
+        if status not in statuses:
+            errors.append(f"COVERAGE.md row {topic!r} uses status {status!r}, which is not one of the agreed words")
+        named = set(re.findall(r"`([a-z]+\.[a-z0-9-]+)`", detail))
+        if status.startswith("Covered"):
+            for pid in sorted(named & reference_only):
+                errors.append(f"COVERAGE.md marks {topic!r} Covered, but {pid} is reference-only and never scheduled")
+
+    design = read("DAY-DESIGN.md")
+    for found in set(re.findall(r"`([a-z]+\.[a-z0-9-]+)`", design)):
+        if found not in ids and not found.endswith(".json") and not found.endswith(".py"):
+            errors.append(f"DAY-DESIGN.md names {found}, which is not a protocol")
 
     before = read("AT-A-GLANCE.md")
     subprocess.run([sys.executable, os.path.join(HERE, "build.py")], check=True, capture_output=True)

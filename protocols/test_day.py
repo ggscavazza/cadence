@@ -117,6 +117,21 @@ class DayAssembly(unittest.TestCase):
         out = self.day()
         self.assertFalse(any("ask a clinician" in n for n in out["notes"]))
 
+
+    def test_headline_is_generated_from_state(self):
+        self.assertIn("hard session", simulate.headline((), {"hard_training": True}).lower())
+        self.assertIn("short night", simulate.headline(("short_night",)).lower())
+        self.assertIn("new time zone", simulate.headline(("travelling",)).lower())
+        self.assertIn("hot day", simulate.headline(("heat",)).lower())
+        self.assertIn("normal day", simulate.headline().lower())
+
+    def test_headline_is_one_sentence_and_has_no_percentage(self):
+        for flags in [(), ("short_night",), ("heat",), ("travelling",), ("sick",)]:
+            line = simulate.headline(flags)
+            self.assertLessEqual(len(line), 120, line)
+            self.assertNotIn("%", line)
+            self.assertGreaterEqual(line.count("."), 1)
+
     def test_every_scheduled_slot_maps_to_a_real_protocol(self):
         by_id = {p["id"] for p in self.lib["protocols"]}
         for slot in self.day()["slots"]:
