@@ -51,10 +51,18 @@ data class Session(
  * whole hour spent in the room.
  */
 object Energy {
+    /**
+     * What a minute of standing between sets costs. Not from the dataset: the
+     * ordinary resting rate, so the rest a session makes you take is not billed
+     * at zero and the session total is not silently a third too low.
+     */
+    const val REST_MET = 1.5
+
     fun kcalPerMinute(met: Double, weightKg: Double): Double = met * 3.5 * weightKg / 200.0
 
-    fun kcal(met: Double, weightKg: Double, workSeconds: Int): Double =
-        kcalPerMinute(met, weightKg) * (workSeconds / 60.0)
+    fun kcal(met: Double, weightKg: Double, workSeconds: Int, restSeconds: Int = 0): Double =
+        kcalPerMinute(met, weightKg) * (workSeconds / 60.0) +
+            kcalPerMinute(REST_MET, weightKg) * (restSeconds / 60.0)
 }
 
 object Planner {
@@ -65,7 +73,9 @@ object Planner {
     const val FAST_TEMPO = 2.0
 
     const val REST_SECONDS = 45
-    private const val MAX_BLOCKS = 8
+
+    /** A session is exercises, not a fixed number of them: longer asks need more blocks. */
+    private fun maxBlocks(minutes: Int): Int = (minutes / 3).coerceIn(5, 14)
 
     private val skippedPatterns = setOf(Pattern.Mobility, Pattern.Stretch, Pattern.Cardio, Pattern.Carry)
 
@@ -88,18 +98,22 @@ object Planner {
         profile: Profile,
         day: LocalDate,
         shortOn: Map<Muscle, Double> = emptyMap(),
-        recent: Set<String> = emptySet()
+        recent: Set<String> = emptySet(),
+        restedMuscles: Set<Muscle> = emptySet()
     ): Session {
         val pool = eligible(catalog, profile)
         if (pool.isEmpty()) return Session(day, emptyList(), 0, 0, 0.0)
 
         val targetSeconds = profile.minutes * 60
-        val queue = Muscle.entries
-            .sortedWith(
-                compareByDescending<Muscle> { shortOn[it] ?: 0.0 }
-                    .thenBy { rotationKey(day, it.name) }
-            )
-            .toMutableList()
+        // Muscles trained in the last two days go to the back of the queue: they are
+        // still available if the session needs more work than the rested ones can
+        // fill, but they do not lead the day.
+        val byGap = compareByDescending<Muscle> { shortOn[it] ?: 0.0 }
+            .thenBy { rotationKey(day, it.name) }
+        val queue = (
+            Muscle.entries.filter { it !in restedMuscles }.sortedWith(byGap) +
+                Muscle.entries.filter { it in restedMuscles }.sortedWith(byGap)
+            ).toMutableList()
 
         val used = mutableSetOf<String>()
         val usedPatterns = mutableSetOf<Pattern>()
@@ -108,17 +122,26 @@ object Planner {
         val picks = mutableListOf<PlannedBlock>()
         var clock = 0
 
-        while (queue.isNotEmpty() && picks.size < MAX_BLOCKS && clock < targetSeconds) {
+        val blockLimit = maxBlocks(profile.minutes)
+        while (queue.isNotEmpty() && picks.size < blockLimit && clock < targetSeconds) {
             val muscle = queue.removeAt(0)
-            val candidates = pool.filter { it.slug !in used && it.involves(muscle) }
-            if (candidates.isEmpty()) continue
+            val open = pool.filter { it.slug !in used && it.involves(muscle) }
+            if (open.isEmpty()) continue
+            // Prefer work that does not also hammer a muscle trained in the last two
+            // days; fall back to it only when nothing else can fill the slot.
+            val fresh = open.filter { candidate -> candidate.primary.none { it in restedMuscles } }
+            // A muscle trained in the last two days is skipped outright rather than
+            // falling back to itself; anything else may still take a rest-day move
+            // when it is the only way to fill the slot.
+            if (fresh.isEmpty() && muscle in restedMuscles) continue
+            val candidates = fresh.ifEmpty { open }
 
             val best = candidates.maxWith(
-                compareBy<Exercise> { score(it, muscle, usedPatterns, usedForces, recent) }
+                compareBy<Exercise> { score(it, muscle, usedPatterns, usedForces, recent, restedMuscles) }
                     .thenBy { rotationKey(day, it.slug) }
             )
 
-            val block = prescribe(best)
+            val block = prescribe(best, profile.minutes)
             picks += block
             used += best.slug
             usedPatterns += best.patterns
@@ -131,13 +154,15 @@ object Planner {
 
         // A session that overshoots the requested time by more than a quarter is
         // worse than one that lands a little under it.
-        while (picks.size > 1 && clock > targetSeconds * 1.25) {
+        while (picks.size > 1 && clock > targetSeconds * 1.15) {
             val dropped = picks.removeAt(picks.lastIndex)
             clock -= dropped.clockSeconds
         }
 
         val work = picks.sumOf { it.workSeconds }
-        val kcal = picks.sumOf { Energy.kcal(it.exercise.met, profile.weightKg, it.workSeconds) }
+        val kcal = picks.sumOf {
+            Energy.kcal(it.exercise.met, profile.weightKg, it.workSeconds, it.clockSeconds - it.workSeconds)
+        }
         return Session(day, picks, work, clock, kcal)
     }
 
@@ -146,13 +171,15 @@ object Planner {
         muscle: Muscle,
         patterns: Set<Pattern>,
         forces: Set<Force>,
-        recent: Set<String>
+        recent: Set<String>,
+        restedMuscles: Set<Muscle>
     ): Double {
         var s = if (muscle in ex.primary) 3.0 else 1.0
         if (ex.patterns.none { it in patterns }) s += 1.0
         if (ex.force !in forces) s += 0.5
         if (ex.mechanic == Mechanic.Compound) s += 0.5
-        if (ex.slug in recent) s -= 2.0
+        if (ex.slug in recent) s -= 4.0
+        if (ex.primary.any { it in restedMuscles }) s -= 2.5
         s -= 0.4 * ex.difficulty.ordinal
         return s
     }
@@ -162,7 +189,7 @@ object Planner {
      * coaching default rather than data from the dataset; the working time that
      * comes out of it is built from MoveKit's own clip length.
      */
-    private fun prescribe(ex: Exercise): PlannedBlock {
+    private fun prescribe(ex: Exercise, minutes: Int): PlannedBlock {
         val reps = when {
             ex.patterns.any { it == Pattern.Plyometric } -> 6
             ex.patterns.any { it == Pattern.Core } -> 12
@@ -170,7 +197,11 @@ object Planner {
             ex.mechanic == Mechanic.Isolation -> 12
             else -> 10
         }
-        val sets = if (ex.difficulty == Difficulty.Advanced) 2 else 3
+        val sets = when {
+            ex.difficulty == Difficulty.Advanced -> 2
+            minutes >= 40 -> 4
+            else -> 3
+        }
         return PlannedBlock(ex, sets, reps, REST_SECONDS)
     }
 

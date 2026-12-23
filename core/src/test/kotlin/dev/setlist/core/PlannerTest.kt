@@ -49,15 +49,25 @@ class PlannerTest {
 
     @Test
     fun `session length lands near the requested time`() {
-        listOf(12, 20, 30).forEach { minutes ->
+        listOf(10, 20, 30, 45, 60).forEach { minutes ->
             val profile = kitProfile.copy(minutes = minutes)
             val session = Planner.plan(catalog, profile, day)
             val target = minutes * 60
             assertTrue(
-                session.clockSeconds >= target * 0.55 && session.clockSeconds <= target * 1.3,
+                session.clockSeconds >= target * 0.8 && session.clockSeconds <= target * 1.2,
                 "$minutes min asked, ${session.clockSeconds / 60.0} min planned"
             )
         }
+    }
+
+    @Test
+    fun `a long session is not capped at a short one`() {
+        val short = Planner.plan(catalog, kitProfile.copy(minutes = 20), day)
+        val long = Planner.plan(catalog, kitProfile.copy(minutes = 60), day)
+        assertTrue(
+            long.clockSeconds > short.clockSeconds * 2,
+            "60 min gave ${long.clockSeconds / 60.0} min against ${short.clockSeconds / 60.0} for 20"
+        )
     }
 
     @Test
@@ -112,15 +122,56 @@ class PlannerTest {
     }
 
     @Test
+    fun `the rest between sets is not billed at zero`() {
+        val work = Energy.kcal(6.0, 70.0, 600)
+        val withRest = Energy.kcal(6.0, 70.0, 600, restSeconds = 600)
+        assertTrue(withRest > work, "a session with rest cost no more than the same work without it")
+        val restOnly = Energy.kcalPerMinute(Energy.REST_MET, 70.0) * 10.0
+        assertEquals(work + restOnly, withRest, 1e-9)
+    }
+
+    @Test
     fun `session energy is the sum of its blocks`() {
         val session = Planner.plan(catalog, kitProfile, day)
         val summed = session.blocks.sumOf {
-            Energy.kcal(it.exercise.met, kitProfile.weightKg, it.workSeconds)
+            Energy.kcal(
+                it.exercise.met,
+                kitProfile.weightKg,
+                it.workSeconds,
+                it.clockSeconds - it.workSeconds
+            )
         }
         assertEquals(summed, session.kcal, 1e-9)
         assertTrue(session.kcal > 0.0)
         assertTrue(session.workSeconds > 0)
         assertTrue(session.minutes > 0)
+    }
+
+    @Test
+    fun `no muscle leads three days running`() {
+        var log = emptyList<LoggedSession>()
+        val ledByDay = mutableListOf<List<Muscle>>()
+        (0L..6L).forEach { offset ->
+            val today = day.plusDays(offset)
+            val weekly = Balance.weekly(log, today)
+            val gaps = Balance.deficits(weekly)
+            val recent = log.sortedByDescending { it.date }.take(3)
+                .flatMap { it.blocks }.map { it.slug }.toSet()
+            val rested = log.filter { !it.day.isBefore(today.minusDays(2)) }
+                .flatMap { it.blocks }.flatMap { it.primary }.toSet()
+            val session = Planner.plan(catalog, kitProfile, today, gaps, recent, rested)
+            ledByDay += session.blocks.flatMap { it.exercise.primary }.distinct()
+            log = log + SessionLog.from(session, kitProfile.weightKg)
+        }
+        Muscle.entries.forEach { muscle ->
+            var streak = 0
+            var worst = 0
+            ledByDay.forEach { day ->
+                streak = if (muscle in day) streak + 1 else 0
+                worst = maxOf(worst, streak)
+            }
+            assertTrue(worst <= 2, "${muscle.label} was trained on $worst days in a row")
+        }
     }
 
     @Test

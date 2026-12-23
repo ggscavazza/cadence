@@ -15,7 +15,8 @@ data class LoggedBlock(
     val secondary: List<Muscle> = emptyList(),
     val sets: Int,
     val workSeconds: Int,
-    val kcal: Double
+    val restSeconds: Int = 0,
+    val kcal: Double = 0.0
 )
 
 @Serializable
@@ -132,7 +133,13 @@ object SessionLog {
                 secondary = block.exercise.secondary,
                 sets = block.sets,
                 workSeconds = block.workSeconds,
-                kcal = Energy.kcal(block.exercise.met, weightKg, block.workSeconds)
+                restSeconds = block.clockSeconds - block.workSeconds,
+                kcal = Energy.kcal(
+                    block.exercise.met,
+                    weightKg,
+                    block.workSeconds,
+                    block.clockSeconds - block.workSeconds
+                )
             )
         }
     )

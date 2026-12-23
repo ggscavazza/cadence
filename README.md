@@ -39,9 +39,12 @@ watermarked and licensed for evaluation only, so the app ships none of them.
 
 ## Where the numbers come from
 
-- **Energy.** `kcal = MET × 3.5 × body weight (kg) ÷ 200`, per minute of working time, using
-  each exercise's own MET from the dataset. Only working time counts, so the session number is
-  a floor rather than an estimate of the whole hour. Rest is not counted.
+- **Energy.** `kcal = MET × 3.5 × body weight (kg) ÷ 200`, per minute, using each exercise's own
+  MET from the dataset for the working time and a resting MET of 1.5 for the rest between sets.
+  Standing between sets is not free, and billing it at zero made the session figure about a third
+  too low; 1.5 is the ordinary resting rate and is a coaching default, not a value from the
+  dataset. The session total is what the session itself costs, not what the whole hour in the
+  room costs.
 - **Time.** Work time is reps × tempo, at a controlled three seconds per rep, two for
   plyometric work. MoveKit also publishes a clip length per exercise, but that is the length of
   the animation, not a rep tempo, so it is not used for timing.
@@ -49,7 +52,10 @@ watermarked and licensed for evaluation only, so the app ships none of them.
   it assists. The weekly bands in `Balance.targets` are ordinary training-volume guidance, not
   data from the dataset.
 - **Reps and sets.** Prescribed from the movement pattern: three sets of ten by default, fewer
-  reps for pulls and jumps, more for core, two sets at advanced level.
+  reps for pulls and jumps, more for core, two sets at advanced level, and four sets when the
+  session is set to 40 minutes or more. The sets, the reps and the tempo are coaching defaults:
+  the dataset carries none of them, and the working time that comes out is a prescription rather
+  than a measurement.
 
 ## What it does not do
 

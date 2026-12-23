@@ -96,8 +96,9 @@ private fun SetlistApp(store: Store, catalog: List<Exercise>) {
     val weekly = remember(version, today) { Balance.weekly(sessions, today) }
     val gaps = remember(version, today) { Balance.deficits(weekly) }
     val recent = remember(version, today) { recentSlugs(sessions, today) }
+    val rested = remember(version, today) { musclesTrainedSince(sessions, today.minusDays(2)) }
     val session = remember(version, today, profile) {
-        Planner.plan(catalog, profile, today, gaps, recent)
+        Planner.plan(catalog, profile, today, gaps, recent, rested)
     }
     val loggedToday = sessions.firstOrNull { it.day == today }
 
@@ -703,7 +704,15 @@ private fun recentSlugs(sessions: List<LoggedSession>, today: LocalDate): Set<St
     sessions
         .filter { it.day.isBefore(today) }
         .sortedByDescending { it.date }
-        .take(2)
+        .take(3)
         .flatMap { it.blocks }
         .map { it.slug }
+        .toSet()
+
+/** Muscles trained in the last two days, so today's session leaves them alone. */
+private fun musclesTrainedSince(sessions: List<LoggedSession>, since: LocalDate): Set<Muscle> =
+    sessions
+        .filter { !it.day.isBefore(since) }
+        .flatMap { it.blocks }
+        .flatMap { it.primary }
         .toSet()
