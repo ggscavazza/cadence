@@ -19,6 +19,7 @@ Fetched 23 December 2026. Huberman's wording is paraphrased, not quoted, except 
 | episode-focus-2022 | Focus Toolkit: Tools to Improve Your Focus & Concentration | 2022-09-05 | https://www.hubermanlab.com/episode/focus-toolkit-tools-to-improve-your-focus-and-concentration |
 | episode-fitness-2022 | Fitness Toolkit: Protocol & Tools to Optimize Physical Health | 2022-10-17 | https://www.hubermanlab.com/episode/fitness-toolkit-protocol-and-tools-to-optimize-physical-health |
 | episode-caffeine-2022 | Using Caffeine to Optimize Mental & Physical Performance | 2022-12-05 | https://www.hubermanlab.com/episode/using-caffeine-to-optimize-mental-and-physical-performance |
+| episode-jetlag-2021 | How to Defeat Jet Lag, Shift Work & Sleeplessness | 2021-01-25 | https://www.hubermanlab.com/episode/find-your-temperature-minimum-to-defeat-jetlag-shift-work-and-sleeplessness |
 
 Episode numbers are only given where the source page states one (episode 66 for cold, 68 for light, 94 for the fitness protocol, 112 for breathing). The pages for the others do not print a number, so none is asserted here.
 
@@ -58,6 +59,8 @@ The Daily Blueprint and the NSDR page carry no publication date. They are cited 
 | train.timing | Sleep Toolkit 2022, 00:30:46 | Fitness Toolkit 2022, 01:27:30, 01:40:04; Fitness newsletter 2022; Ask exercise timing |
 | focus.block | Focus Toolkit 2022, 00:22:55, 00:26:14, 00:31:22 | Daily Blueprint |
 | focus.visual | Focus Toolkit 2022, 01:16:46, 01:20:42 | Stress 2021, 00:59:50; Daily Blueprint |
+| focus.meditation | Focus Toolkit 2022, 01:01:19 | none |
+| travel.jetlag | Jet Lag 2021, 23:00, 31:01, 41:20, 42:50, 01:02:40 | none |
 | focus.noise | Focus Toolkit 2022, 00:18:11, 00:20:54 | Daily Blueprint |
 | sleep.alcohol | Sleep Toolkit 2022, 01:09:40 | Sleep newsletter 2021 |
 | breath.sigh | Stress 2021, 00:36:50 | Breathwork newsletter 2023 |
@@ -68,48 +71,25 @@ The Daily Blueprint and the NSDR page carry no publication date. They are cited 
 
 ## Papers used, and how far each was checked
 
-| Paper id | Citation | Supports | Verification |
-| --- | --- | --- | --- |
-| `mason-2022-pnas-light-sleep` | Mason IC et al., Light exposure during sleep impairs cardiometabolic function, PNAS 119(12):e2113290119, 2022 | light.evening-dim, sleep.environment | Journal page and PubMed record returned by search; abstract-level detail confirmed (one night, 100 lux, heart rate, HRV, next-morning insulin resistance) |
-| `drake-2013-jcsm-caffeine` | Drake C et al., Caffeine effects on sleep taken 0, 3, or 6 hours before going to bed, J Clin Sleep Med 9(11):1195-1200, 2013 | caffeine.cutoff | PubMed and PMC records returned by search; 400 mg at 0, 3 and 6 hours before habitual bedtime, sleep disrupted at every interval |
-| `haghayegh-2019-sleep-med-rev` | Haghayegh S et al., Before-bedtime passive body heating by warm shower or bath to improve sleep, Sleep Medicine Reviews 46:124-135, 2019 | sleep.winddown | PubMed record returned by search; water at 40-42.5C, one to two hours before bed, for as little as 10 minutes, per the review |
-| `balban-2023-cell-rep-med` | Balban MY et al., Brief structured respiration practices enhance mood and reduce physiological arousal, Cell Reports Medicine, 2023 | breath.cyclic-sighing only, because the trial tested five minutes daily, not a one-off sigh | Full abstract read; randomised, one month, 5 minutes daily, cyclic sighing best on positive affect and respiratory rate. Senior author is Andrew Huberman, whose lab ran it; participants recruited mostly from a Stanford undergraduate psychology class; registered retrospectively (NCT05304000). Not used as evidence for NSDR itself |
-| `engeroff-2023-postprandial-exercise` | Engeroff T et al., After Dinner Rest a While, After Supper Walk a Mile?, systematic review with meta-analysis, 2023 | food.post-meal-walk | Full abstract read; 8 crossover RCTs, 30 interventions, 116 participants, authors rate them high risk of bias; post-meal exercise beat pre-meal and control, effect moderated by the delay after eating |
-| `ebrahim-2013-alcohol-sleep-i` | Ebrahim IO, Shapiro CM, Williams AJ, Fenwick PB, Alcohol and sleep I: effects on normal sleep, Alcoholism: Clinical and Experimental Research 37(4):539-549, 2013, doi:10.1111/acer.12006 | sleep.alcohol | Abstract read; critical review of the human studies, disputed in correspondence in the same journal in 2015 |
-| n/a | Pressman MR, Grunstein RR, Mahowald MW, Schenck CH, Montplaisir JY, Cramer Bornemann M, Zadra A, Buchanan PR, Alcohol and Sleep Review: Flawed Design, Methods, and Statistics Cannot Support Conclusions, Alcoholism: Clinical and Experimental Research 39(5):941-943, 2015, doi:10.1111/acer.12712; and Ebrahim I, Fenwick P, Williams AJ, Shapiro C, Alcohol and Sleep Review: Sound Statistics and Valid Conclusions, same journal 39(5):944-946, 2015, doi:10.1111/acer.12708 | sleep.alcohol, in its disclosures rather than as an evidence paper | Wiley and PubMed records returned by search for both letters; the criticism and the review authors' reply appeared in the same issue |
-| `brown-2022-plos-biology` | Brown TM et al., Recommendations for daytime, evening, and nighttime indoor light exposure to best support physiology, sleep, and wakefulness in healthy adults, PLOS Biology 20(3):e3001571, 2022, doi:10.1371/journal.pbio.3001571 | light.morning | PLOS article page and PubMed record returned by search on 23 December 2026: PLoS Biol 20(3):e3001571, published 17 March 2022, doi confirmed there. Abstract and the recommendation tables were read; the full text was not. A consensus statement, industry-funded (Signify, Philips, Lutron, Samsung, View and others declared competing interests), cited as a consensus rather than as independent evidence |
-| `wehrens-2017-current-biology` | Wehrens SMT et al., Meal Timing Regulates the Human Circadian System, Current Biology, 2017 | food.window | Opened in review: 10 healthy young men, 13-day protocol, meals shifted by five hours; peripheral clock markers shifted, melatonin and cortisol did not, and the authors report no change in subjective or actigraphic sleep |
-| `early-evening-light-2019` | Early evening light mitigates sleep compromising physiological and alerting responses to subsequent late evening light, Scientific Reports 9, s41598-019-52352-w, 2019 | light.afternoon | Opened in review; n=12 healthy young women, single laboratory, surrogate outcomes, 2.5 hours of prior light 18:30-21:00 and a one-hour challenge 22:30-23:30 |
-| `cold-water-immersion-recovery-2022` | Impact of Cold-Water Immersion Compared with Passive Recovery..., systematic review with meta-analysis, Sports Medicine | cold.exposure | Title and journal from the cold episode show notes; not opened. Speaks to recovery, not to the strength-training interference rule |
-| `roberts-2015-jphys-cold-water` | Roberts LA et al., Post-exercise cold water immersion attenuates acute anabolic signalling and long-term adaptations in muscle to strength training, Journal of Physiology, 2015 | cold.exposure | PubMed and publisher records returned by search. Immersion was immediately after each session; the four-hour and six-to-eight-hour boundaries are Huberman's, not the study's |
+| Citation | Supports | Verification |
+| --- | --- | --- |
+| `mason-2022` Mason IC et al., Light exposure during sleep impairs cardiometabolic function, PNAS 119(12):e2113290119, 2022 | light.evening-dim, sleep.environment | Journal page and PubMed record returned by search; abstract-level detail confirmed (one night, 100 lux, heart rate, HRV, next-morning insulin resistance) |
+| `drake-2013` Drake C et al., Caffeine effects on sleep taken 0, 3, or 6 hours before going to bed, J Clin Sleep Med 9(11):1195-1200, 2013 | caffeine.cutoff | PubMed and PMC records returned by search; 400 mg at 0, 3 and 6 hours before habitual bedtime, sleep disrupted at every interval |
+| `haghayegh-2019` Haghayegh S et al., Before-bedtime passive body heating by warm shower or bath to improve sleep, Sleep Medicine Reviews 46:124-135, 2019 | sleep.winddown | PubMed record returned by search; water at 40-42.5C, one to two hours before bed, for as little as 10 minutes, per the review |
+| `balban-2023` Balban MY et al., Brief structured respiration practices enhance mood and reduce physiological arousal, Cell Reports Medicine, 2023 | breath.cyclic-sighing only, because the trial tested five minutes daily, not a one-off sigh | Full abstract read; randomised, one month, 5 minutes daily, cyclic sighing best on positive affect and respiratory rate. Senior author is Andrew Huberman, whose lab ran it; participants recruited mostly from a Stanford undergraduate psychology class; registered retrospectively (NCT05304000). Not used as evidence for NSDR itself |
+| `meditation-bbr` Basso JC, McHale A, Ende V, Oberlin DJ, Suzuki WA, Brief, daily meditation enhances attention, memory, mood, and emotional regulation in non-experienced meditators, Behavioural Brain Research 356:208-220, 2019 | focus.meditation | Abstract read: 13 minutes daily for 8 weeks against a 13-minute podcast control; effects at 8 weeks, not at 4 |
+| `engeroff-2023` Engeroff T et al., After Dinner Rest a While, After Supper Walk a Mile?, systematic review with meta-analysis, 2023 | food.post-meal-walk | Full abstract read; 8 crossover RCTs, 30 interventions, 116 participants, authors rate them high risk of bias; post-meal exercise beat pre-meal and control, effect moderated by the delay after eating |
+| `ebrahim-2013` Ebrahim IO, Shapiro CM, Williams AJ, Fenwick PB, Alcohol and sleep I: effects on normal sleep, Alcoholism: Clinical and Experimental Research 37(4):539-549, 2013 | sleep.alcohol | Abstract read; critical review of the human studies, disputed in correspondence in the same journal in 2015 |
+| `brown-2022` Brown TM et al., Recommendations for daytime, evening, and nighttime indoor light exposure, PLOS Biology, 2022 | light.morning, light.evening-dim | Title, journal and year from the Sleep Toolkit show notes; the paper itself was not opened. A consensus statement, industry-funded (Signify, Philips, Lutron, Samsung, View and others declared competing interests), cited as a consensus rather than as independent evidence |
+| `wehrens-2017` Wehrens SMT et al., Meal Timing Regulates the Human Circadian System, Current Biology, 2017 | food.window | Opened in review: 10 healthy young men, 13-day protocol, meals shifted by five hours; peripheral clock markers shifted, melatonin and cortisol did not, and the authors report no change in subjective or actigraphic sleep |
+| `sci-rep-2019-evening-light` Early evening light mitigates sleep compromising physiological and alerting responses to subsequent late evening light, Scientific Reports 9, s41598-019-52352-w, 2019 | light.afternoon | Opened in review; n=12 healthy young women, single laboratory, surrogate outcomes, 2.5 hours of prior light 18:30-21:00 and a one-hour challenge 22:30-23:30 |
+| `cold-immersion-meta` Impact of Cold-Water Immersion Compared with Passive Recovery..., systematic review with meta-analysis, Sports Medicine | cold.exposure | Title and journal from the cold episode show notes; not opened. Speaks to recovery, not to the strength-training interference rule |
+| `neubauer-1995` Neubauer AC, Ultradian rhythms in cognitive performance: no evidence for a 1.5-h rhythm, 1995 | focus.block | Abstract read: 60 people, every 10 minutes for nine hours, no 90-minute periodicity in any measure |
+| `dinner-timing-2021` Effects of Dinner Timing on Sleep Stage Distribution and EEG Power Spectrum in Healthy Volunteers, Nature and Science of Sleep, 2021 | food.window | Abstract read: randomised crossover, 20 adults, dinner five hours versus one hour before bed, sleep stages similar |
+| `soberg-2021` Søberg S et al., Altered brown fat thermoregulation and enhanced cold-induced thermogenesis in young, healthy, winter-swimming men, Cell Reports Medicine 2(10):100408, 2021 | cold.exposure | PubMed record and the open-access paper returned by search; it records the habits of seven winter swimmers at about eleven minutes a week and assigns no dose |
+| `roberts-2015` Roberts LA et al., Post-exercise cold water immersion attenuates acute anabolic signalling and long-term adaptations in muscle to strength training, Journal of Physiology, 2015 | cold.exposure | PubMed and publisher records returned by search. Immersion was immediately after each session; the four-hour and six-to-eight-hour boundaries are Huberman's, not the study's |
 
 Two rules were applied: no paper is cited with a volume or page range that was not seen in a record, and a paper that was only listed in show notes is marked as such rather than described as read.
-
-## How provenance is checked
-
-The library is edited by people, so the checks live in code rather than in the habit of whoever edits next.
-
-- **Papers carry stable ids.** A citation is prose and can be reworded without anyone noticing what went with it, so nothing is checked by matching citation text. `evidence.papers[].id` is the key.
-- **`papers.lock.json` is the requirement's own record.** It lists every cited paper id and the topics that paper must disclose. A cited paper must appear in it, a locked paper must still be cited, and the topics must match the paper's `requires_disclosure` exactly. The requirement therefore does not live only in the record it governs: emptying a paper's `requires_disclosure` and deleting its disclosure fails, because the lock still says the topic is owed. The file is edited by hand and `validate.py` never writes it.
-- **The disclosure checks that follow.** Every paper has an id and a citation. Every topic a paper declares is covered by a disclosure naming that paper. A disclosure naming a paper the entry does not cite, or covering a topic the paper does not declare, is an error. A disclosure must also name each topic it covers in words: the wording that counts for each topic is in `validate.py`, and a topic with no wording rule is an error, so a one-word or one-character text cannot stand in for a disclosure.
-- **`if_missed` is a closed object, not just a closed action.** Only `action`, `message` and `source_note` are allowed; any other key is refused, in the validator and in the schema. A key such as `substitute` or `target_protocol` cannot ride in beside a legal action. The action set contains no scheduling value. `none` means there is nothing to say and the message must be empty; `guidance_only` means the app shows one line and offers no substitute; every other action offers a substitute and needs its line. A reference-only entry must use `none` with an empty message.
-- **Every record that carries content is closed.** The library root, the protocol, `practice`, `app`, `evidence`, `papers`, disclosures, claim tiers, `sources`, `variants`, the day template and its phases and slots, the adaptation rules, the excluded list and the counts all refuse a key the schema does not declare, with the path and the allowed keys in the error. The list of closed objects lives in `validate.py`, so reopening one in the schema fails there as well. This is the same rule as `if_missed`, applied at every level instead of one.
-- **Claim tiers are checked in both directions.** Every tier must be in `evidence_scale`. No sub-claim may be stronger than its parent (established > plausible > thin > opinion), and the entry may not be stronger than its strongest sub-claim: a claim split into parts takes the tier of its strongest part, no more.
-- **An established paper must be checkable.** Non-empty citation, an id, and a url or DOI.
-- **Every closed vocabulary is compared with the schema.** Optionality, evidence tier, claim tier, anchor, day slot role, source kind, and the `if_missed` action and key set must match between `protocols.schema.json`, `validate.py` and the data, so narrowing an enum in one file fails instead of opening a hole.
-- **The sheet is generated.** `build.py` writes `AT-A-GLANCE.md` with the library version and build date, and `build.py --check` fails if the file is stale or hand-edited.
-
-The schema is the outer shape. It cannot express cross-references between a paper's `requires_disclosure` and the disclosures that name it, and it cannot order an enum, so `validate.py` owns the lock comparison, the disclosure checks and the claim-tier ordering. Both were run against the shipped data (draft-07, jsonschema 4.26) with no errors.
-
-### What CI runs
-
-A data edit has to pass, in this order:
-
-```
-python3 validate.py && python3 mutations.py && python3 build.py --check
-```
-
-`validate.py` checks the library. `mutations.py` re-runs twenty-three falsifications that an earlier validator accepted, plus one control that must still pass, so a rule cannot be quietly loosened without CI noticing. `build.py --check` refuses a sheet that no longer matches the data. Adding a paper means adding it to `papers.lock.json` in the same commit, with the topics it must declare; that edit is deliberate, not a side effect of editing a citation.
 
 ## Where his guidance changed
 
@@ -124,6 +104,9 @@ This is the part that a library built from memory would get wrong, so it is reco
 
 - **The 90-minute focus block.** No source establishes a 90-minute ultradian rhythm in human attention. Huberman presents it as how the brain works; the evidence is thin, and the entry says so.
 - **The "afternoon crash" mechanism for caffeine timing.** He explains it as adenosine that was never cleared. No trial compares the two timing patterns against that outcome. Tiered as thin.
+- **The eleven minutes a week is an average, not a dose.** It traces to Søberg 2021, which recorded what seven winter swimmers habitually did. Nobody was assigned eleven minutes, and no trial has compared it with another weekly total. The entry says this, and the number stays his judgement rather than moving to tested.
+- **The ninety-minute block was measured and did not appear.** Neubauer 1995 tested 60 people every ten minutes for nine hours and found no 1.5-hour periodicity in cognitive performance; the entry cites it and says the block length is a default, not a law.
+- **The eating window's sleep claim has two direct measurements against it.** Wehrens recorded subjective and actigraphic sleep with meals shifted five hours, and a 2021 crossover ran polysomnography with dinner five hours versus one hour before bed; neither found a material change. The clock claim stays plausible, the sleep clause stays thin, and the note says what each study measured.
 - **Dose-response for light.** Nobody has established that 10 minutes beats 5. The established part is that light timing sets the clock; the minutes are a practical heuristic.
 - **NSDR-specific evidence.** The trial that supports breathwork is about breathwork. Evidence for NSDR as a named practice is smaller and mostly about relaxation and mood.
 - **Whether these protocols stack.** Every claim above is about one protocol. Nothing establishes that doing all of them together is better than doing three, which is why the day design keeps the count low and has a minimal day.
@@ -167,35 +150,20 @@ Round four, two items:
 22. `sleep.alcohol` now cites Ebrahim 2013, drops the unsourced cannabis clause, states what the review found including the increase in first-half slow-wave sleep, and carries a disclosure that the review's methods were disputed.
 23. Roberts 2015's note records that immersion was immediate after training and that the four-hour and six-to-eight-hour boundaries are Huberman's.
 
-Round five, ten items, from the validator review:
-24. Papers now carry ids and disclosures name their `paper_id`. The requirement moved onto the paper as `requires_disclosure`, so a disclosure cannot be satisfied by a sentence that mentions the right word while belonging to a different paper.
-25. An established entry now requires every paper to have a non-empty citation, a url or DOI, and an id. Brown 2022 gained its DOI, `10.1371/journal.pbio.3001571`, from the PLOS record; the entry previously carried the citation alone.
-26. `if_missed.action` is a closed set with no scheduling value in it, and a reference-only entry must use `none` with an empty message. The supplements entry had been scheduled twice, once through `prompt_today` and once through `schedule`.
-27. `claim_tiers` are checked against `evidence_scale` and against the entry's own tier; a thin parent can no longer carry an established sub-claim.
-28. `sleep.alcohol` now carries both halves of the 2015 exchange in the same journal: Pressman et al.'s criticism of the review's design, methods and statistics (39(5):941-943), and the review authors' reply (39(5):944-946). A reader sees the dispute rather than one side of it.
-29. `app_rules` states both renderer contracts: `his_claim` is always shown under Huberman's name and never as the app's own statement, and the evidence label lives in the detail sheet and never on the daily card.
-30. `focus.noise` stays thin. The reviewer's note that better-controlled binaural-beat work is largely null is what thin already covers, and the entry already says the effects are mostly subjective and inconsistent.
-31. `read_me` and `notes` said "two" reference-only entries. There is one, `supplements.sleep`; corrected.
-32. Schema 2.0.0 and library 2026.12.23.4. The at-a-glance sheet is regenerated from the corrected data by `build.py`, not edited.
-33. Ten falsifications that the previous validator accepted now fail, and the control that rewords a citation without touching its disclosure still passes. The mutation list is in `mutations.py` and runs in CI.
+## Dose grading
 
-Round six, eight items, from the second validator review:
-34. `if_missed` is a closed object. Only `action`, `message` and `source_note` are allowed, in the validator and in the schema, so `substitute` and `target_protocol` are refused instead of ignored. The previous check was a blacklist of keys, and a key nobody had thought of walked through it.
-35. Every closed vocabulary is now compared between the schema and the validator: optionality, evidence tier, claim tier, anchor, day slot role, source kind, and the `if_missed` action and keys. Dropping `reference_only` or `thin` from the schema now fails, where before only the `if_missed` action was compared.
-36. `papers.lock.json` holds the disclosure requirement independently of the paper record. Emptying Brown's `requires_disclosure` and deleting its disclosure used to pass with exit 0; it now fails against the lock. A paper id renamed in the entry also fails, because the lock still points at the old id.
-37. A disclosure must name the topic it covers, in words. Each topic's wording lives in `validate.py`, and a topic with no wording rule is an error, so the vocabulary stays closed. A one-character disclosure fails.
-38. Claim tiers are checked in both directions. The part-against-parent check was already there; the new one stops the headline being stronger than every part, which was the remaining way to overstate a split claim.
-39. Disclosure objects are closed too: `paper_id`, `covers`, `text`, nothing else.
-40. Schema 2.1.0 and library 2026.12.23.5. The protocol content is unchanged from 2026.12.23.4; what changed is the validity contract, the new lock and the tightening.
-41. Twenty falsifications are rejected and the control still passes. Ten of them, nine mutations and the control, were accepted by the 2026.12.23.4 validator; the run against it is in `prove-v2.py`.
+Every field that carries a number carries a `dose_basis`: `tested`, `within_tested_range`, `his_heuristic` or `app_default`. The protocol's evidence tier answers whether an effect exists; the dose basis answers whether the number in the entry is the number that was tested. They are separate questions, and a library that answers only the first one quietly claims the second.
 
-Round seven, six items, from the third validator review:
-42. Every object that carries content is closed: the library root, the protocol record, `practice`, `app`, `evidence`, papers, disclosures, claim tiers, sources, variants, duration conditions, the day template, phases, slots, anytime entries, the minimal day, adaptation rules, the excluded list, the evidence scale and the counts. A protocol carrying `substitute`, or an `app` block carrying `anchor: "whenever"`, used to pass with exit 0; both fail now, with the path and the allowed keys named. The previous round closed `if_missed` and the disclosure objects and left the same hole open one level up.
-43. The `app` block is closed to `title`, `line`, `why`, `done`. The card renders exactly those four fields, so nothing scheduling-shaped can sit there unvalidated.
-44. `if_missed` gains `guidance_only`. `none` means there is nothing to say and must carry an empty message; `guidance_only` means the app shows one line and offers no substitute; every other action offers a substitute and needs its line. Six entries moved from `none` to `guidance_only` without changing a word of their text: `light.evening-dim`, `sleep.environment`, `sleep.winddown`, `caffeine.delay`, `food.window`, `cold.exposure`. The action now says what the app should do with the line, which it could not tell before.
-45. `variants` entries carry `source_key`, which was undeclared until now. It is declared, and the object is closed.
-46. Schema 2.2.0 and library 2026.12.23.6.
-47. Twenty-three falsifications are rejected and the control passes. Thirteen of the twenty-four were accepted by the 2026.12.23.4 validator.
+Twenty-three fields are graded: 15 his heuristic, 3 within a tested range, 2 tested, 3 the app's default. The cold exposure weekly total of eleven minutes is graded separately from its session length, because they are two different numbers with two different sources.
+
+Two findings worth stating plainly:
+
+- **No `tested` dose names a Huberman source.** Both tested doses, and all three within-range ones, point at papers. The dose was tested by a study, not stated by an episode. That is why `dose_basis` allows a paper citation and not only a source key.
+- **The focus.meditation dose was upgraded after the paper was read, and the reading changed a claim.** Basso 2019 found the effects at eight weeks and not at four, while Huberman describes the practice as working before the full eight weeks. The entry now says what the trial found and attributes the shorter timeline to him.
+- **The guard did its job, then retired.** `focus.meditation`'s 13 minutes was pinned at `as_described`. The paper was then opened: Basso 2019 ran exactly 13 minutes a day for eight weeks against a 13-minute podcast control, so the field is now `abstract_read` and the guard is gone. The pin is what made the upgrade a deliberate act rather than a side effect.
+- **`verified` separates the two.** Every tested or within-range field carries `verified`: `abstract_read` when someone building or reviewing the library opened the paper and saw the number, `as_described` when it comes from Huberman's description. Four are `abstract_read`; the meditation dose is `as_described`. The validator refuses an evidence-backed basis with neither.
+
+`window_is_dose` marks eight windows that are his or his source's numbers rather than the app's scheduling construction: morning light, wind-down, post-meal walk, morning movement, caffeine delay, caffeine cut-off, eating window and alcohol timing. The other windows carry a `window_note` saying they are ours.
 
 ## Method
 
@@ -203,4 +171,3 @@ Round seven, six items, from the third validator review:
 2. Each protocol's practice parameters come from those pages, not from memory. Where memory and page disagreed, the page won.
 3. Evidence tiers are a judgment, made per protocol against the human literature named in the entry. The tier definitions are in `protocols.json` under `evidence_scale`, and a reader who disagrees can see exactly what was claimed.
 4. No claim about safety was left implicit: every protocol that carries a real risk has a `safety` entry, and the excluded list says why the riskier tools are not in the app.
-5. Provenance is checked by id, not by prose. The paper ids in the table above are the same keys `protocols.json` uses, so a reader can go from a claim to its paper without matching citation strings.
