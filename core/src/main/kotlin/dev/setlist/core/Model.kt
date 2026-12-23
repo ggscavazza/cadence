@@ -3,7 +3,7 @@ package dev.setlist.core
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** A muscle group as MoveKit names it. */
+/** A muscle group. The vocabulary is fixed here so volume maths can never miss a key. */
 @Serializable
 enum class Muscle {
     @SerialName("Quadriceps") Quadriceps,
@@ -24,7 +24,40 @@ enum class Muscle {
     @SerialName("Neck") Neck;
 
     val label: String
-        get() = if (this == LowerBack) "Lower back" else name
+        get() = when (this) {
+            LowerBack -> "Lower back"
+            else -> name
+        }
+
+    companion object {
+        /**
+         * Maps the source vocabularies onto this one. Free Exercise DB says
+         * "abdominals", "lats", "middle back", "traps" and "abductors"; MoveKit
+         * uses the names on the enum. Both land here, in one place.
+         */
+        fun parse(raw: String): Muscle? {
+            val key = raw.lowercase().replace("_", " ").replace("-", " ").trim()
+            return when (key) {
+                "abdominals", "abs", "core", "obliques" -> Core
+                "lats", "middle back", "back", "rhomboids" -> Back
+                "traps", "trapezius" -> Trapezius
+                "abductors", "glutes", "gluteus" -> Glutes
+                "lower back", "lowerback", "erectors" -> LowerBack
+                "quadriceps", "quads" -> Quadriceps
+                "hamstrings" -> Hamstrings
+                "calves", "calves " -> Calves
+                "shoulders", "delts" -> Shoulders
+                "chest", "pectorals" -> Chest
+                "biceps" -> Biceps
+                "triceps" -> Triceps
+                "forearms" -> Forearms
+                "adductors" -> Adductors
+                "tibialis" -> Tibialis
+                "neck" -> Neck
+                else -> entries.firstOrNull { it.name.equals(key, ignoreCase = true) }
+            }
+        }
+    }
 }
 
 @Serializable
@@ -35,6 +68,14 @@ enum class Difficulty {
 
     /** True when this ceiling allows the given difficulty. */
     fun allows(other: Difficulty): Boolean = other.ordinal <= ordinal
+
+    companion object {
+        fun parse(raw: String?): Difficulty = when (raw?.lowercase()?.trim()) {
+            "beginner", "novice" -> Beginner
+            "advanced", "expert" -> Advanced
+            else -> Intermediate
+        }
+    }
 }
 
 @Serializable
@@ -52,7 +93,30 @@ enum class Pattern {
     @SerialName("Plyometric") Plyometric,
     @SerialName("Rotation") Rotation,
     @SerialName("Hip Abduction") HipAbduction,
-    @SerialName("Carry") Carry
+    @SerialName("Carry") Carry;
+
+    companion object {
+        fun parse(raw: String): Pattern? {
+            val key = raw.lowercase().replace("_", " ").replace("-", " ").trim()
+            return when (key) {
+                "push" -> Push
+                "pull" -> Pull
+                "squat" -> Squat
+                "hinge" -> Hinge
+                "lunge" -> Lunge
+                "core" -> Core
+                "isolation" -> Isolation
+                "mobility" -> Mobility
+                "stretch", "stretching" -> Stretch
+                "cardio", "conditioning" -> Cardio
+                "plyometric", "plyometrics", "jump" -> Plyometric
+                "rotation" -> Rotation
+                "hip abduction", "abduction" -> HipAbduction
+                "carry" -> Carry
+                else -> entries.firstOrNull { it.name.equals(key, ignoreCase = true) }
+            }
+        }
+    }
 }
 
 @Serializable
@@ -61,20 +125,136 @@ enum class Force {
     @SerialName("pull") Pull,
     @SerialName("hinge") Hinge,
     @SerialName("other") Other,
-    @SerialName("static") Static
+    @SerialName("static") Static;
+
+    companion object {
+        fun parse(raw: String?): Force = when (raw?.lowercase()?.trim()) {
+            "push" -> Push
+            "pull" -> Pull
+            "hinge" -> Hinge
+            "static" -> Static
+            else -> Other
+        }
+    }
 }
 
 @Serializable
 enum class Mechanic {
     @SerialName("compound") Compound,
-    @SerialName("isolation") Isolation
+    @SerialName("isolation") Isolation;
+
+    companion object {
+        fun parse(raw: String?): Mechanic? = when (raw?.lowercase()?.trim()) {
+            "compound" -> Compound
+            "isolation" -> Isolation
+            else -> null
+        }
+    }
+}
+
+/** What kind of work an exercise is, in the words the app shows. */
+enum class Category {
+    Strength, Calisthenics, Cardio, Mobility;
+
+    val label: String
+        get() = when (this) {
+            Strength -> "Strength"
+            Calisthenics -> "Calisthenics"
+            Cardio -> "Cardio"
+            Mobility -> "Mobility"
+        }
+
+    companion object {
+        fun parse(raw: String?): Category? = when (raw?.lowercase()?.trim()) {
+            "strength", "powerlifting", "olympic weightlifting", "strongman" -> Strength
+            "calisthenics", "plyometrics", "bodyweight" -> Calisthenics
+            "cardio", "conditioning" -> Cardio
+            "mobility", "stretching", "flexibility" -> Mobility
+            else -> null
+        }
+    }
+}
+
+/** Where the MET number came from. Energy is only shown as a fact when it is measured. */
+enum class MetSource {
+    /** A real MET from MoveKit's index. */
+    Movekit,
+
+    /** A published MET from the Compendium of Physical Activities, for the built-in movements. */
+    Compendium,
+
+    /** A documented default by category, because the library carries no MET for this one. */
+    Default;
+
+    val label: String
+        get() = when (this) {
+            Movekit -> "MoveKit MET"
+            Compendium -> "Compendium MET"
+            Default -> "estimate"
+        }
+}
+
+/** Who drew the picture, which decides the credit that has to sit beside it. */
+enum class ArtSource {
+    /** Everkinetic anatomical drawings, CC BY-SA 4.0. */
+    Everkinetic,
+
+    /** Setlist's own pictograms. */
+    Setlist;
+
+    val credit: String?
+        get() = when (this) {
+            Everkinetic -> "Everkinetic, CC BY-SA 4.0"
+            Setlist -> null
+        }
+}
+
+/** The twelve equipment strings the library is normalised to. */
+object Equipment {
+    const val Bodyweight = "Bodyweight"
+    const val Barbell = "Barbell"
+    const val Dumbbell = "Dumbbell"
+    const val Kettlebell = "Kettlebell"
+    const val Cable = "Cable"
+    const val Machine = "Machine"
+    const val Band = "Band"
+    const val MedicineBall = "Medicine Ball"
+    const val ExerciseBall = "Exercise Ball"
+    const val FoamRoll = "Foam Roll"
+    const val EzBar = "EZ Bar"
+    const val Other = "Other"
+
+    val all: List<String> = listOf(
+        Bodyweight, Dumbbell, Kettlebell, Band, Barbell, Cable, Machine,
+        MedicineBall, ExerciseBall, EzBar, FoamRoll, Other
+    )
+
+    /** Maps a source term onto the twelve. Unknown kit becomes [Other] rather than vanishing. */
+    fun parse(raw: String): String {
+        val key = raw.lowercase().replace("_", " ").replace("-", " ").trim()
+        return when (key) {
+            "bodyweight", "body only", "none", "" -> Bodyweight
+            "barbell" -> Barbell
+            "dumbbell", "dumbbells" -> Dumbbell
+            "kettlebell", "kettlebells" -> Kettlebell
+            "cable", "cables" -> Cable
+            "machine", "machines" -> Machine
+            "band", "bands", "resistance band" -> Band
+            "medicine ball" -> MedicineBall
+            "exercise ball", "stability ball" -> ExerciseBall
+            "foam roll", "foam roller" -> FoamRoll
+            "e z curl bar", "ez curl bar", "ez bar", "e z bar" -> EzBar
+            else -> Other
+        }
+    }
 }
 
 /**
- * One exercise from the MoveKit index.
+ * One exercise in the shipped library.
  *
- * Every field here comes from the published dataset; nothing is inferred or
- * filled in locally.
+ * Everything except [metSource], [artSource] and [timed] comes straight from the
+ * dataset. Those three say where a number came from, who drew the picture, and
+ * whether the work is measured in seconds rather than reps.
  */
 data class Exercise(
     val slug: String,
@@ -87,9 +267,25 @@ data class Exercise(
     val met: Double,
     val mechanic: Mechanic?,
     val force: Force,
-    val unilateral: Boolean
+    val unilateral: Boolean,
+    val category: Category = Category.Strength,
+    val timed: Boolean = false,
+    val images: List<String> = emptyList(),
+    val instructions: List<String> = emptyList(),
+    val metSource: MetSource = MetSource.Movekit,
+    val artSource: ArtSource = ArtSource.Setlist,
+    val sourceCategory: String = ""
 ) {
-    val sourceUrl: String get() = "https://movekit.com/exercises/$slug"
+    /** The shipped id. Stable: the library locks it, so a program reference never drifts. */
+    val id: String get() = slug
+
+    val sourceUrl: String get() = "https://github.com/yuhonas/free-exercise-db/blob/main/exercises/$slug.json"
+
+    /** True when the kcal figure is a documented estimate rather than a measured MET. */
+    val energyEstimated: Boolean get() = metSource == MetSource.Default
 
     fun involves(muscle: Muscle): Boolean = muscle in primary || muscle in secondary
+
+    /** The credit line that has to sit next to the drawing, when there is one. */
+    val artCredit: String? get() = artSource.credit
 }

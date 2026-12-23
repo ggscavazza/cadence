@@ -8,7 +8,7 @@ data class Profile(
     val weightKg: Double = 70.0,
     val minutes: Int = 20,
     val maxDifficulty: Difficulty = Difficulty.Intermediate,
-    val equipment: Set<String> = setOf("Bodyweight")
+    val equipment: Set<String> = setOf(Equipment.Bodyweight)
 )
 
 /** One exercise in a session, with the prescription for today. */
@@ -16,12 +16,19 @@ data class PlannedBlock(
     val exercise: Exercise,
     val sets: Int,
     val reps: Int,
-    val restSeconds: Int
+    val restSeconds: Int,
+    /** Per-set duration for work measured in seconds rather than reps. 0 means reps. */
+    val seconds: Int = 0,
+    /** What the slot is for, when a program names it ("Main push", "Intervals"). */
+    val role: String = ""
 ) {
     val sides: Int get() = if (exercise.unilateral) 2 else 1
 
-    /** Working time only: reps at [tempo], both sides for a unilateral move. */
-    val workSeconds: Int get() = (sets * reps * sides * tempo).roundToInt()
+    val timed: Boolean get() = seconds > 0
+
+    /** Working time only: reps at [tempo], both sides for a unilateral move, or the hold. */
+    val workSeconds: Int
+        get() = if (timed) sets * seconds else (sets * reps * sides * tempo).roundToInt()
 
     /** Working time plus the rest between sets; the last set needs no rest after it. */
     val clockSeconds: Int get() = workSeconds + (sets - 1) * restSeconds
@@ -29,6 +36,14 @@ data class PlannedBlock(
     /** Seconds of work per rep: a controlled rep, faster for a jump. */
     val tempo: Double
         get() = if (exercise.patterns.any { it == Pattern.Plyometric }) Planner.FAST_TEMPO else Planner.TEMPO
+
+    /** What the row reads: "3 × 8", "3 × 8 /side", "4 × 60s". */
+    val prescription: String
+        get() = when {
+            timed -> "$sets × ${seconds}s"
+            exercise.unilateral -> "$sets × $reps /side"
+            else -> "$sets × $reps"
+        }
 }
 
 data class Session(
@@ -36,19 +51,39 @@ data class Session(
     val blocks: List<PlannedBlock>,
     val workSeconds: Int,
     val clockSeconds: Int,
-    val kcal: Double
+    val kcal: Double,
+    /** Where the session came from: a program, a custom plan, or the generator. */
+    val source: SessionSource = SessionSource.Generated,
+    val title: String = "",
+    val programId: String = "",
+    val week: Int = 0
 ) {
     val minutes: Int get() = (clockSeconds + 30) / 60
     val muscles: List<Muscle> get() = blocks.flatMap { it.exercise.primary }.distinct()
+    val sets: Int get() = blocks.sumOf { it.sets }
     val isEmpty: Boolean get() = blocks.isEmpty()
+
+    /** True when any block's energy is an estimate rather than a measured MET. */
+    val energyEstimated: Boolean get() = blocks.any { it.exercise.energyEstimated }
+}
+
+enum class SessionSource {
+    /** Built by [Planner] from the week's gaps. */
+    Generated,
+
+    /** A day of a program. */
+    Program,
+
+    /** A day of a plan he built himself. */
+    Custom
 }
 
 /**
- * Energy from the dataset's MET values.
+ * Energy from MET values.
  *
- * kcal per minute = MET * 3.5 * kg / 200, the standard MET definition. Only
- * working time counts, so a session's number is a floor, not an estimate of the
- * whole hour spent in the room.
+ * kcal per minute = MET * 3.5 * kg / 200, the standard MET definition. Working
+ * time uses the exercise's own MET; rest is billed at a resting rate so a
+ * session that rests a lot is not silently cheap.
  */
 object Energy {
     /**
@@ -130,9 +165,6 @@ object Planner {
             // Prefer work that does not also hammer a muscle trained in the last two
             // days; fall back to it only when nothing else can fill the slot.
             val fresh = open.filter { candidate -> candidate.primary.none { it in restedMuscles } }
-            // A muscle trained in the last two days is skipped outright rather than
-            // falling back to itself; anything else may still take a rest-day move
-            // when it is the only way to fill the slot.
             if (fresh.isEmpty() && muscle in restedMuscles) continue
             val candidates = fresh.ifEmpty { open }
 
@@ -186,10 +218,18 @@ object Planner {
 
     /**
      * Sets and reps for one exercise. Reps follow the movement pattern, which is a
-     * coaching default rather than data from the dataset; the working time that
-     * comes out of it is built from MoveKit's own clip length.
+     * coaching default rather than data from the dataset.
      */
     private fun prescribe(ex: Exercise, minutes: Int): PlannedBlock {
+        if (ex.timed) {
+            val seconds = when (ex.category) {
+                Category.Cardio -> 120
+                Category.Mobility -> 30
+                else -> 30
+            }
+            val sets = if (minutes >= 40) 3 else 2
+            return PlannedBlock(ex, sets, 0, 30, seconds = seconds)
+        }
         val reps = when {
             ex.patterns.any { it == Pattern.Plyometric } -> 6
             ex.patterns.any { it == Pattern.Core } -> 12
